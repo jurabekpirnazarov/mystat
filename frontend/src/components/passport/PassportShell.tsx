@@ -48,16 +48,16 @@ function useClock() {
   return `${p(tz.getHours())}:${p(tz.getMinutes())}:${p(tz.getSeconds())}`;
 }
 
-function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+function Sidebar({ open, shown, onToggle }: { open: boolean; shown: boolean; onToggle: () => void }) {
   const { pathname } = useLocation();
   const { t } = useLang();
   const { isAuthenticated, user } = useAuth();
   return (
-    <aside aria-label={t({ uz: "Bo'limlar", ru: "Разделы" })}
-      style={{ width: open ? 252 : 80, flexBasis: open ? 252 : 80 }}
-      className="sticky top-4 hidden shrink-0 flex-col gap-3 self-start rounded-3xl border border-[var(--pp-line)] bg-[var(--pp-card)] p-3 transition-[width] duration-300 lg:flex">
+    <aside aria-label={t({ uz: "Bo'limlar", ru: "Разделы" })} aria-hidden={!shown}
+      style={shown ? { width: open ? 252 : 80, flexBasis: open ? 252 : 80 } : { width: 0, flexBasis: 0, marginRight: -16 }}
+      className={`sticky top-4 hidden shrink-0 flex-col gap-3 self-start overflow-hidden rounded-3xl border border-[var(--pp-line)] bg-[var(--pp-card)] transition-[width,flex-basis,margin,opacity] duration-200 ease-out lg:flex ${shown ? "p-3 opacity-100" : "invisible border-transparent p-0 opacity-0"}`}>
       <div className={`flex items-center gap-2 pb-1 ${open ? "justify-between" : "justify-center"}`}>
-        {open && <span className="pl-1.5 text-xs font-semibold tracking-[0.06em] text-[var(--pp-muted)]">{t({ uz: "MENYU", ru: "МЕНЮ" })}</span>}
+        {open && <span className="pp-fade pl-1.5 text-xs font-semibold tracking-[0.06em] text-[var(--pp-muted)]">{t({ uz: "MENYU", ru: "МЕНЮ" })}</span>}
         <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? t({ uz: "Menyuni yig'ish", ru: "Свернуть меню" }) : t({ uz: "Menyuni ochish", ru: "Развернуть меню" })}
           className="pp-focus flex h-10 w-10 items-center justify-center rounded-[14px] border border-[var(--pp-line)] bg-[var(--pp-card)] hover:bg-[var(--pp-soft)]">
           {open ? <ChevronLeft className="h-[18px] w-[18px]" aria-hidden="true" /> : <ChevronRight className="h-[18px] w-[18px]" aria-hidden="true" />}
@@ -66,7 +66,7 @@ function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
       {NAV_GROUPS.map((g) => (
         <div key={g.id} className="flex flex-col gap-1">
           {open
-            ? <span className="px-2 pb-0.5 pt-2 text-[11px] font-semibold tracking-[0.06em] text-[var(--pp-muted)]">{t(g.label).toUpperCase()}</span>
+            ? <span className="pp-fade whitespace-nowrap px-2 pb-0.5 pt-2 text-[11px] font-semibold tracking-[0.06em] text-[var(--pp-muted)]">{t(g.label).toUpperCase()}</span>
             : <span aria-hidden="true" className="mx-3.5 my-2 block h-px bg-[var(--pp-line)]" />}
           {g.items.map((it) => {
             const cur = isNavActive(it, pathname);
@@ -78,7 +78,7 @@ function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${cur ? "bg-[var(--btn)] text-white" : "bg-[var(--pp-soft)] text-[var(--pp-muted)]"}`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                {open ? <span className="min-w-0 flex-1 truncate text-left">{label}</span> : <span className="tip" aria-hidden="true">{label}</span>}
+                {open ? <span className="pp-fade min-w-0 flex-1 truncate text-left">{label}</span> : <span className="tip" aria-hidden="true">{label}</span>}
               </Link>
             );
           })}
@@ -89,7 +89,7 @@ function Sidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
           {isAuthenticated ? (user?.name?.[0] ?? "U").toUpperCase() : "M"}
         </span>
         {open && (
-          <span className="flex min-w-0 flex-col leading-tight">
+          <span className="pp-fade flex min-w-0 flex-col leading-tight">
             <span className="truncate text-sm font-semibold">{isAuthenticated ? user?.name : t({ uz: "Mehmon", ru: "Гость" })}</span>
             {isAuthenticated
               ? <Link to="/cabinet" className="text-[13px] font-medium text-[var(--btn)]">{t(UI.cabinet)}</Link>
@@ -180,6 +180,33 @@ export default function PassportShell({ children }: { children: ReactNode }) {
     });
   };
 
+  // Bosh sahifaning birinchi ekranida menyu ko'rinmaydi; "Eng ko'p foydalaniladigan xizmatlar" ko'ringach ikonkalar bilan chiqadi.
+  // Yozuvli (kengaygan) holat faqat strelka tugmasi bilan ochiladi, avtomatik ochilmaydi. Ichki sahifalarda doim ko'rinadi.
+  const [reached, setReached] = useState(false);
+  useEffect(() => {
+    if (!home) return;
+    let raf = 0;
+    let target: HTMLElement | null = null;
+    const check = () => {
+      raf = 0;
+      target ??= document.getElementById("pp-top");
+      if (!target) return;
+      setReached(target.getBoundingClientRect().top < window.innerHeight * 0.65);
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(check);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, [home]);
+  const shown = !home || reached;
+
   // Ctrl+K / Cmd+K va sahifadagi qidiruv maydonlari yuboradigan `open-global-search`
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -209,7 +236,7 @@ export default function PassportShell({ children }: { children: ReactNode }) {
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />{t(UI.testMode)}
       </p>
       <div className="flex items-start gap-4 lg:p-4 lg:pr-0">
-        <Sidebar open={open} onToggle={toggle} />
+        <Sidebar open={open} shown={shown} onToggle={toggle} />
         <MobileSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
         <div className="min-w-0 flex-1">
           <Header onOpenMenu={() => setMenuOpen(true)} onSearch={() => setSearchOpen(true)} />

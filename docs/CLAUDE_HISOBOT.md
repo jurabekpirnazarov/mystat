@@ -46,3 +46,4 @@
 - **2026-11-03:** Variant P asosiy UI qilindi (4-bo'limga qarang). Commit qilinmagan, branch `feat/mobil-ilova-demo`.
 - **2026-11-19:** Tashqi savdo import/eksport tahlil qilindi, frontend (5173) va backend (8000, Postgres 16) lokal ishga tushirildi (4 va 5-bo'limlarga qarang).
 - **2026-11-27:** Import servisi, `trade-flows` taqqoslash va eksport tuzatildi; dwh ulanishi bloklangan (5-bo'lim).
+- **2026-12-02:** Server (`172.30.30.30`) cloud'dan ochilmaydi (8085, 8929 GitLab, `db`). Server kodi: GitHub `claude/wizardly-einstein-zhwkoi` (`f40e98c`, DWH asosi; DWH keyin `jurabekpirnazarov/dwh` ga ko'chgan, unga ruxsat yo'q). Siz bergan `dwh`/`prod` bazasi shu DWH stekiniki (tashqi port 5440). Umumiy tahlil va keyingi qadamlar suhbatda.

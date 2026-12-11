@@ -3,8 +3,8 @@ from rest_framework.test import APIClient
 
 from . import methodology as M
 from .engine import compute, score_indicator
-from .models import AJCompany, AJIndicator
-from .services import import_json, recompute_all
+from .models import AJCompany, AJIndicator, AJSyntheticIndicator
+from .services import generate_real_gaps, import_json, ingest_snapshot, recompute_all, simulate
 
 
 class EngineTests(TestCase):
@@ -24,17 +24,34 @@ class EngineTests(TestCase):
         audit = M.TYPES["nonfin"]["indicators"]["audit"]
         self.assertEqual(score_indicator(audit, "Shartli"), 50)
 
+    def test_piecewise_points(self):
+        de = M.TYPES["nonfin"]["indicators"]["debt_ebit"]        # 1->100, 1.5->90, ... 7->0
+        self.assertEqual(score_indicator(de, 0.5), 100)
+        self.assertEqual(score_indicator(de, 1.5), 90)
+        self.assertEqual(score_indicator(de, 2.5), 72.5)
+        self.assertEqual(score_indicator(de, 9), 0)
+        dc = M.TYPES["nonfin"]["indicators"]["debt_capital"]
+        self.assertEqual(score_indicator(dc, 47.5), 55)
+
     def test_missing_indicator_is_skipped_not_zero(self):
-        r = compute("bank", {"car": {"value": 18, "source": "Real"}})
-        self.assertEqual(r["score"], 100)            # faqat Kapital omili bor, u 100
-        self.assertAlmostEqual(r["coverage"], 0.25)
+        r = compute("bank", {"car": {"value": 18, "source": "Real"}, "npl": {"value": 2, "source": "Real"}})
+        self.assertEqual(r["score"], 100)            # Kapital va aktivlar sifati bor, ikkalasi 100
+        self.assertAlmostEqual(r["coverage"], 0.5)
         self.assertIsNone(r["letter"])               # qamrov < 60% -> harf yo'q
         self.assertTrue(r["indicative"])
 
+    def test_low_coverage_no_score(self):
+        r = compute("bank", {"car": {"value": 18, "source": "Real"}})   # 25% < 30%
+        self.assertIsNone(r["score"])
+        self.assertFalse(r["indicative"])
+
     def test_real_mode_ignores_synthetic(self):
-        values = {"car": {"value": 18, "source": "Real"}, "npl": {"value": 10, "source": "Sintetik"}}
+        values = {"car": {"value": 18, "source": "Real"}, "roa": {"value": 2, "source": "Real"},
+                  "npl": {"value": 10, "source": "Sintetik"}}
         self.assertEqual(compute("bank", values, mode="real")["score"], 100)
-        self.assertEqual(compute("bank", values, mode="demo")["score"], 50)
+        demo = compute("bank", values, mode="demo")
+        self.assertEqual(demo["score"], 64.3)        # (25*100 + 20*100 + 25*0) / 70
+        self.assertEqual(demo["real_share"], 0.643)  # 45 / 70 vazn real ma'lumotda
 
     def test_flags_penalty_and_letter(self):
         values = {k: {"value": v, "source": "Real"} for k, v in
@@ -98,3 +115,60 @@ class ApiTests(TestCase):
         r = APIClient().post("/api/aj-scoring/companies/B02/simulate/").json()
         self.assertTrue(r["card"]["synthetic"])
         self.assertEqual(AJIndicator.objects.filter(company__code="B02").count(), 0)
+
+
+class OpenDataTests(TestCase):
+    SNAP = {
+        "asof": "2026-12-11",
+        "companies": [
+            {"code": "OI-1", "name": "Test AJ", "type": "nonfin", "stir": "123", "data_date": "2025-12-31",
+             "region": "Toshkent shahri", "status": "Baholangan",
+             "indicators": [
+                 {"key": "debt_ebit", "value": 1.5, "source_type": "Hisoblangan", "period": "2025-12-31",
+                  "source_url": "https://openinfo.uz/reports/jsc/annual/1", "unit": "x", "fetched_at": "2026-12-11"},
+                 {"key": "current_ratio", "value": 0.8, "source_type": "Hisoblangan", "period": "2025-12-31",
+                  "source_url": "https://openinfo.uz/reports/jsc/annual/1", "unit": "x"},
+                 {"key": "net_margin", "value": 10, "source_type": "Hisoblangan", "period": "2025-12-31"},
+                 {"key": "revenue_growth", "value": 20, "source_type": "Hisoblangan", "period": "2025-12-31"},
+             ],
+             "flags": [["Sof zarar", "R"]]},
+            {"code": "CBU-b", "name": "Test bank", "type": "bank",
+             "indicators": [{"key": "npl", "value": 3, "source_type": "Real"},
+                            {"key": "equity_assets", "value": 12, "source_type": "Hisoblangan"}]},
+        ],
+    }
+
+    def test_ingest_scores_and_sources(self):
+        r = ingest_snapshot(self.SNAP)
+        self.assertEqual(r["companies"], 2)
+        c = APIClient()
+        card = c.get("/api/aj-scoring/companies/OI-1/").json()["card"]
+        # Qarz 90; likvidlik 20 (0.8 -> (0.8-0.5)/1.5); rentabellik 66.7; o'sish 100 -> 80% qamrov
+        self.assertEqual(card["coverage"], 0.8)
+        self.assertEqual({f["text"] for f in card["flags"]}, {"Sof zarar", "Joriy likvidlik 1 dan past"})
+        self.assertEqual(card["real_share"], 1.0)
+        src = c.get("/api/aj-scoring/companies/OI-1/sources/").json()
+        self.assertEqual(src["sources"], ["https://openinfo.uz/reports/jsc/annual/1"])
+        self.assertEqual(next(i for i in src["items"] if i["key"] == "debt_ebit")["fetched_at"], "2026-12-11")
+        res = c.get("/api/aj-scoring/companies/?region=Toshkent shahri").json()
+        self.assertEqual([x["id"] for x in res["results"]], ["OI-1"])
+
+    @override_settings(DEBUG=True)
+    def test_synthetic_separate_and_dropped_when_real_arrives(self):
+        ingest_snapshot(self.SNAP)
+        n = generate_real_gaps()
+        self.assertEqual(n, 5)                       # bank: car, roa, roe, cost_income, lcr
+        self.assertEqual(AJIndicator.objects.filter(source_type="Sintetik").count(), 0)
+        real = APIClient().get("/api/aj-scoring/companies/CBU-b/").json()["card"]
+        demo = APIClient().get("/api/aj-scoring/companies/CBU-b/?mode=demo").json()["card"]
+        self.assertLess(real["coverage"], demo["coverage"])
+        snap = {**self.SNAP, "companies": [dict(self.SNAP["companies"][1], indicators=self.SNAP["companies"][1]["indicators"]
+                                                + [{"key": "roa", "value": 1.2, "source_type": "Hisoblangan"}])]}
+        ingest_snapshot(snap)
+        self.assertFalse(AJSyntheticIndicator.objects.filter(company__code="CBU-b", key="roa").exists())
+
+    def test_simulation_variant_is_deterministic(self):
+        c = AJCompany.objects.create(code="X1", name="X", company_type="nonfin")
+        a, b, other = simulate(c, 1), simulate(c, 1), simulate(c, 2)
+        self.assertEqual(a["score"], b["score"])
+        self.assertNotEqual(a["seed"], other["seed"])

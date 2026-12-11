@@ -18,6 +18,8 @@ class AJCompany(models.Model):
     status = models.CharField("Holat", max_length=64, blank=True)
     # To'qima (sinov) kompaniya: real nomlar bilan aralashmasligi uchun alohida belgi
     is_synthetic = models.BooleanField(default=False, db_index=True)
+    # Yig'uvchidan: openinfo id, OKONX, hudud, listing belgisi, xom satrlar, tekshiruv izohlari, hisobot havolasi
+    meta = models.JSONField(default=dict, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -39,11 +41,39 @@ class AJIndicator(models.Model):
     source_url = models.URLField("Manba havolasi", max_length=500, blank=True)
     standard = models.CharField("Hisob standarti", max_length=32, blank=True)  # MHXS / milliy
     currency = models.CharField(max_length=8, blank=True)
+    unit = models.CharField("O'lchov birligi", max_length=32, blank=True)
+    fetched_at = models.DateField("Olingan sana", null=True, blank=True)
+    check_status = models.CharField("Holat", max_length=32, blank=True,
+                                    choices=(("tasdiqlangan", "Tasdiqlangan"), ("tekshirish kerak", "Tekshirish kerak")))
 
     class Meta:
         verbose_name = "AJ ko'rsatkich"
         verbose_name_plural = "AJ ko'rsatkichlar"
         unique_together = ("company", "key", "period")
+
+    @property
+    def value(self):
+        return self.value_num if self.value_num is not None else (self.value_text or None)
+
+
+class AJSyntheticIndicator(models.Model):
+    """Sintetik qiymatlar: real ko'rsatkichlar jadvalidan alohida, hech qachon birlashtirilmaydi.
+
+    Faqat demo rejimda va simulyatsiyada ko'rsatish paytida real qiymatlar yoniga qo'yiladi.
+    Shu ko'rsatkichning real qiymati kelsa, sintetik yozuv o'chiriladi.
+    """
+    company = models.ForeignKey(AJCompany, on_delete=models.CASCADE, related_name="synthetic_indicators")
+    key = models.CharField(max_length=64)
+    value_num = models.FloatField(null=True, blank=True)
+    value_text = models.CharField(max_length=64, blank=True)
+    generator = models.CharField("Generator versiyasi", max_length=64)
+    seed = models.BigIntegerField("Urug'")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "AJ sintetik ko'rsatkich"
+        verbose_name_plural = "AJ sintetik ko'rsatkichlar"
+        unique_together = ("company", "key")
 
     @property
     def value(self):

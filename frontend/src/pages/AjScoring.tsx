@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, Building2, FlaskConical, Gauge, Info, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, Building2, ExternalLink, FlaskConical, Gauge, Info, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import {
   fetchAjCompanies, fetchAjCompany, simulateAj,
   type AjCard, type AjMode, type AjRow, type AjType,
@@ -62,8 +62,9 @@ function Bar({ value, synthetic }: { value: number | null; synthetic?: boolean }
   );
 }
 
-function ScoreCard({ card, row, peers, synthetic }: {
+function ScoreCard({ card, row, peers, synthetic, onNextVariant }: {
   card: AjCard; row: AjRow; peers: { id: string; name: string; score: number }[]; synthetic?: boolean;
+  onNextVariant?: () => void;
 }) {
   const byFactor = useMemo(() => {
     const m = new Map<string, AjCard["indicators"]>();
@@ -75,7 +76,12 @@ function ScoreCard({ card, row, peers, synthetic }: {
       {synthetic && (
         <div className="flex items-start gap-2 rounded-lg bg-violet-50 dark:bg-violet-900/30 p-3 text-sm text-violet-900 dark:text-violet-200">
           <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span><b>100% sintetik.</b> Ko'rsatkichlar tasodifiy yaratildi: bu faqat model qanday ishlashini ko'rsatadi, kompaniyaning haqiqiy holati emas. Natija saqlanmaydi va ro'yxat hamda statistikaga kirmaydi.</span>
+          <span className="flex-1"><b>100% sintetik, haqiqiy baho emas.</b> Ko'rsatkichlar tasodifiy yaratildi ({card.variant ?? 1}-variant): bu faqat model qanday ishlashini ko'rsatadi. Natija saqlanmaydi va ro'yxat hamda statistikaga kirmaydi.</span>
+          {onNextVariant && (
+            <button type="button" onClick={onNextVariant} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-xs hover:bg-violet-100 dark:border-violet-700 dark:hover:bg-violet-900/40">
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />Boshqa variant
+            </button>
+          )}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-5">
@@ -85,7 +91,10 @@ function ScoreCard({ card, row, peers, synthetic }: {
             <LetterBadge letter={card.letter} indicative={card.indicative} size="lg" />
             <span className="font-medium">{card.letter ? "Reyting" : card.indicative ? "Indikativ ball" : "Ball yo'q"}</span>
           </div>
-          <p className="text-gray-600 dark:text-gray-300">Vazn qamrovi: <b>{pct(card.coverage)}</b>{card.coverage < 0.6 && " (60% dan kam — harf berilmaydi)"}</p>
+          <p className="text-gray-600 dark:text-gray-300">Vazn qamrovi: <b>{pct(card.coverage)}</b>{card.coverage < 0.3 ? " (30% dan kam: ball chiqmaydi)" : card.coverage < 0.6 ? " (60% dan kam: harf berilmaydi)" : ""}</p>
+          {card.real_share !== null && card.real_share !== undefined && (
+            <p className="text-gray-600 dark:text-gray-300">Ballning real ma'lumotga tayangan qismi: <b className={card.real_share < 1 ? "text-violet-700 dark:text-violet-300" : ""}>{pct(card.real_share)}</b></p>
+          )}
           {card.penalty > 0 && <p className="text-gray-600 dark:text-gray-300">Red flaglar uchun ayirma: <b>−{card.penalty}</b> (asosiy ball {card.base_score})</p>}
           {!synthetic && row.rank_in_type && (
             <p className="text-gray-600 dark:text-gray-300">{row.type_label} turida: <b>{row.rank_in_type}-o'rin</b> / {row.rated_in_type}</p>
@@ -122,15 +131,28 @@ function ScoreCard({ card, row, peers, synthetic }: {
           <table className="w-full text-sm">
             <thead><tr className="border-b border-gray-200 dark:border-gray-700 text-left text-gray-500">
               <th className="py-1.5 pr-2 font-medium">Ko'rsatkich</th><th className="py-1.5 pr-2 font-medium text-right">Qiymat</th>
-              <th className="py-1.5 pr-2 font-medium">0–100</th><th className="py-1.5 pr-2 font-medium">Manba</th><th className="py-1.5 font-medium">Mezon</th>
+              <th className="py-1.5 pr-2 font-medium">0–100</th><th className="py-1.5 pr-2 font-medium">Ma'lumot manbasi</th><th className="py-1.5 font-medium">Mezon</th>
             </tr></thead>
             <tbody>
               {card.factors.flatMap((f) => (byFactor.get(f.key) ?? []).map((i) => (
                 <tr key={i.key} className={`border-b border-gray-100 dark:border-gray-700/60 ${i.used ? "" : "text-gray-400"}`}>
                   <td className="py-1.5 pr-2">{i.label}{!i.used && i.value !== null && <span className="ml-1 text-[11px]">(hisobga kirmadi)</span>}</td>
-                  <td className="py-1.5 pr-2 text-right tabular-nums whitespace-nowrap">{fmt(i.value)}</td>
+                  <td className="py-1.5 pr-2 text-right tabular-nums whitespace-nowrap">{fmt(i.value)}{i.value !== null && i.unit ? <span className="ml-0.5 text-xs text-gray-500">{i.unit === "%" ? "%" : ` ${i.unit}`}</span> : null}</td>
                   <td className="py-1.5 pr-2"><Bar value={i.score} synthetic={synthetic} /></td>
-                  <td className="py-1.5 pr-2">{i.source_url ? <a href={i.source_url} target="_blank" rel="noreferrer"><SourceTag source={i.source} /></a> : <SourceTag source={i.source} />}</td>
+                  <td className="py-1.5 pr-2">
+                    <span className="flex flex-wrap items-center gap-1">
+                      <SourceTag source={i.source} />
+                      {i.source_url && (
+                        <a href={i.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-xs text-mg-primary hover:underline" title={i.source_url}>
+                          {(() => { try { return new URL(i.source_url).hostname.replace(/^www\./, ""); } catch { return "havola"; } })()}
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </span>
+                    {(i.period || i.fetched_at) && (
+                      <span className="block text-[11px] text-gray-500">{i.period ? `davr ${i.period}` : ""}{i.period && i.fetched_at ? " · " : ""}{i.fetched_at ? `olingan ${i.fetched_at}` : ""}</span>
+                    )}
+                  </td>
                   <td className="py-1.5 text-xs text-gray-500">{i.standard}{i.expert && <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" title="Standartga tayanmagan: mutaxassis tasdiqlashi kerak">ekspert</span>}</td>
                 </tr>
               )))}
@@ -181,13 +203,14 @@ export default function AjScoring() {
   };
   const mode = (params.get("mode") === "demo" ? "demo" : "real") as AjMode;
   const type = (params.get("type") ?? "") as AjType | "";
+  const region = params.get("region") ?? "";
   const ordering = params.get("sort") ?? "-score";
   const selectedId = params.get("id");
   const [q, setQ] = useState(params.get("q") ?? "");
   const [query, setQuery] = useState(q);
   useEffect(() => { const t = setTimeout(() => setQuery(q), 300); return () => clearTimeout(t); }, [q]);
 
-  const list = useApi(() => fetchAjCompanies({ q: query, type, ordering, mode }), [query, type, ordering, mode]);
+  const list = useApi(() => fetchAjCompanies({ q: query, type, region, ordering, mode }), [query, type, region, ordering, mode]);
   const rows = list.data?.results ?? [];
   const currentId = selectedId ?? rows.find((r) => r.score !== null)?.id ?? rows[0]?.id ?? null;
   const detail = useApi(() => (currentId ? fetchAjCompany(currentId, mode) : Promise.resolve(null)), [currentId, mode]);
@@ -200,10 +223,10 @@ export default function AjScoring() {
   const d = detail.data;
   const noData = d && (!d.card || d.card.score === null);
 
-  const runSim = async () => {
+  const runSim = async (variant = 1) => {
     if (!currentId) return;
     setSimErr(null);
-    try { setSim({ id: currentId, card: (await simulateAj(currentId)).card }); }
+    try { setSim({ id: currentId, card: (await simulateAj(currentId, variant)).card }); }
     catch { setSimErr("Simulyatsiya faqat ichki foydalanuvchilar uchun ochiq."); }
   };
 
@@ -227,14 +250,14 @@ export default function AjScoring() {
       <div className="mb-5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Ballar rasmiy kredit reytingi yoki investitsiya tavsiyasi emas: bu ochiq ma'lumotga asoslangan tahliliy ko'rsatkich. Vaznlar va chegaralar dastlabki, mutaxassis tasdiqlashi kerak.
-          {mode === "demo" && <b> Demo rejim: sintetik qiymatlar ham hisobga olinmoqda, "Namuna" kompaniyalar to'qima.</b>}</span>
+          {mode === "demo" && <b> Demo rejim: real manbada topilmagan ustunlar o'rniga sintetik qiymatlar qo'yilgan (binafsha belgi), SYN_ kompaniyalar to'qima. Bu ballar eksport qilinmaydi va tashqariga berilmaydi.</b>}</span>
       </div>
 
       {s && (
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Ro'yxatda" value={s.companies} icon={Building2}
             hint={Object.values(s.by_type).map((t) => `${t.label} ${t.count}`).join(" · ")} />
-          <StatCard label="Ball bor" value={s.scored} icon={Gauge} hint={`Reyting harfi bilan: ${s.rated}`} />
+          <StatCard label="Ball bor" value={s.scored} icon={Gauge} hint={`Reyting harfi bilan: ${s.rated} · indikativ: ${s.indicative ?? 0}`} />
           <StatCard label="O'rtacha ball" value={s.avg_score ?? "—"} icon={ShieldCheck} hint="Reyting berilganlar bo'yicha" />
           <StatCard label="Reytinglar (A–E)" icon={Sparkles} value={
             <span className="flex flex-wrap gap-1 text-base">
@@ -258,6 +281,13 @@ export default function AjScoring() {
               <button key={t.key} type="button" aria-pressed={type === t.key} onClick={() => set("type", t.key || null)}
                 className={`rounded-full px-3 py-1 text-xs ${type === t.key ? "bg-mg-primary text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"}`}>{t.label}</button>
             ))}
+            {(list.data?.regions?.length ?? 0) > 0 && (
+              <select aria-label="Hudud" value={region} onChange={(e) => set("region", e.target.value || null)}
+                className="max-w-[11rem] rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-900">
+                <option value="">Barcha hududlar</option>
+                {list.data!.regions.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            )}
             <select aria-label="Saralash" value={ordering} onChange={(e) => set("sort", e.target.value === "-score" ? null : e.target.value)}
               className="ml-auto rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-900">
               <option value="-score">Ball: yuqoridan</option><option value="score">Ball: pastdan</option><option value="name">Nom bo'yicha</option>
@@ -295,11 +325,22 @@ export default function AjScoring() {
                   <h2 className="text-lg font-semibold">{d.company.name}</h2>
                   <p className="text-sm text-gray-500">
                     {d.company.type_label}{d.company.sector ? ` · ${d.company.sector}` : ""}{d.company.ticker ? ` · ${d.company.ticker}` : ""}
-                    {d.stir ? ` · STIR ${d.stir}` : ""}{d.company.data_date ? ` · ma'lumot sanasi ${d.company.data_date}` : ""}
+                    {d.stir ? ` · STIR ${d.stir}` : ""}{d.isin ? ` · ${d.isin}` : ""}{d.company.data_date ? ` · ma'lumot sanasi ${d.company.data_date}` : ""}
                   </p>
+                  {d.report?.url && (
+                    <a href={d.report.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-mg-primary hover:underline">
+                      Openinfo'dagi hisobot<ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
+                {d.checks?.length > 0 && (
+                  <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span><b>Tekshirish kerak:</b> {d.checks.join("; ")}</span>
+                  </div>
+                )}
                 {sim && sim.id === currentId ? (
-                  <ScoreCard card={sim.card} row={d.company} peers={[]} synthetic />
+                  <ScoreCard card={sim.card} row={d.company} peers={[]} synthetic onNextVariant={() => runSim((sim.card.variant ?? 1) + 1)} />
                 ) : d.card && !noData ? (
                   <ScoreCard card={d.card} row={d.company} peers={d.peers} />
                 ) : (
@@ -308,7 +349,7 @@ export default function AjScoring() {
                       description={mode === "real" ? "Bu kompaniya bo'yicha real ko'rsatkichlar yetarli emas (masalan, moliyaviy hisobot hali yig'ilmagan)." : "Ko'rsatkichlar yo'q."} />
                     {demoAllowed && (
                       <div className="text-center">
-                        <button type="button" onClick={runSim} className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700">
+                        <button type="button" onClick={() => runSim(1)} className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700">
                           <FlaskConical className="h-4 w-4" aria-hidden="true" />Sintetik ma'lumot bilan hisoblab ko'rish
                         </button>
                         {simErr && <p role="alert" className="mt-2 text-sm text-red-600">{simErr}</p>}

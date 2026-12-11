@@ -5,7 +5,8 @@ Qoidalar (hujjat 2.3):
   * omil bali = uning mavjud ko'rsatkichlari o'rtachasi;
   * yakuniy ball = mavjud omillarning vaznli o'rtachasi − red flaglar (har biri 3, ko'pi bilan 15);
   * yetishmayotgan ko'rsatkich nol deb olinmaydi, tashlab ketiladi;
-  * vazn qamrovi 60% dan kam bo'lsa reyting harfi berilmaydi ("indikativ ball").
+  * vazn qamrovi 60% dan kam bo'lsa reyting harfi berilmaydi ("indikativ ball"), 30% dan kam bo'lsa ball yo'q;
+  * `real_share` — ballning real (Real/Hisoblangan) ma'lumotga tayangan qismi.
 """
 from bisect import bisect_left, bisect_right
 
@@ -37,6 +38,14 @@ def score_indicator(spec, value, peer_values=None):
         below = bisect_left(peers, v)
         equal = bisect_right(peers, v) - below
         return _clamp((below + 0.5 * equal - 0.5) / (len(peers) - 1) * 100)
+    if spec.get("points"):
+        pts = sorted((float(x), float(y)) for x, y in spec["points"])
+        if v <= pts[0][0]:
+            return _clamp(pts[0][1])
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if v <= x1:
+                return _clamp(y0 + (y1 - y0) * (v - x0) / (x1 - x0))
+        return _clamp(pts[-1][1])
     lo, hi = float(spec["lo"]), float(spec["hi"])
     if lo == hi:
         return None
@@ -55,6 +64,7 @@ def compute(type_key, values, peers=None, extra_flags=None, mode="real"):
     peers = peers or {}
     indicators = []
     by_factor = {f[0]: [] for f in t["factors"]}
+    real_by_factor = {f[0]: [] for f in t["factors"]}
 
     for key, spec in t["indicators"].items():
         item = values.get(key)
@@ -63,10 +73,12 @@ def compute(type_key, values, peers=None, extra_flags=None, mode="real"):
         s = score_indicator(spec, item["value"], peers.get(key)) if usable else None
         if s is not None:
             by_factor[spec["factor"]].append(s)
+            real_by_factor[spec["factor"]].append(source in REAL_SOURCES)
         indicators.append({
             "key": key, "label": spec["label"], "factor": spec["factor"],
             "value": (item or {}).get("value"), "score": None if s is None else round(s, 1),
             "source": source, "source_url": (item or {}).get("source_url"), "period": (item or {}).get("period"),
+            "unit": (item or {}).get("unit"), "fetched_at": (item or {}).get("fetched_at"),
             "standard": spec["standard"], "expert": bool(spec.get("expert")),
             "used": s is not None,
         })
@@ -74,6 +86,7 @@ def compute(type_key, values, peers=None, extra_flags=None, mode="real"):
     total_w = sum(w for _, _, w, _ in t["factors"])
     covered_w = 0.0
     weighted = 0.0
+    real_w = 0.0
     factors = []
     for fkey, flabel, weight, basis in t["factors"]:
         scores = by_factor[fkey]
@@ -81,6 +94,8 @@ def compute(type_key, values, peers=None, extra_flags=None, mode="real"):
         if fscore is not None:
             covered_w += weight
             weighted += fscore * weight
+            flags_real = real_by_factor[fkey]
+            real_w += weight * sum(flags_real) / len(flags_real)
         factors.append({"key": fkey, "label": flabel, "weight": weight, "basis": basis,
                         "score": None if fscore is None else round(fscore, 1), "contribution": None})
 
@@ -113,6 +128,8 @@ def compute(type_key, values, peers=None, extra_flags=None, mode="real"):
         seen.add(text)
 
     penalty = min(M.FLAG_PENALTY * len(flags), M.FLAG_PENALTY_MAX)
+    if coverage < M.MIN_SCORE_COVERAGE:
+        base = None  # qamrov juda kam: ball chiqmaydi
     score = None if base is None else round(max(0.0, base - penalty), 1)
     rated = score is not None and coverage >= M.MIN_COVERAGE
     return {
@@ -122,6 +139,7 @@ def compute(type_key, values, peers=None, extra_flags=None, mode="real"):
         "base_score": None if base is None else round(base, 1),
         "penalty": penalty,
         "coverage": round(coverage, 3),
+        "real_share": round(real_w / covered_w, 3) if covered_w else None,
         "letter": M.letter_for(score) if rated else None,
         "indicative": score is not None and not rated,
         "factors": factors,

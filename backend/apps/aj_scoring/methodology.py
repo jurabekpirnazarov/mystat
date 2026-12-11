@@ -5,6 +5,7 @@ nomoliyaviy (Moody's scorecard tuzilishi). Vaznlar va chegaralar DASTLABKI: muta
 
 Ko'rsatkich turi:
   linear   — `lo` va `hi` orasida chiziqli 0–100 (`hi` tomonda 100). lo > hi bo'lsa — "kamroq yaxshi".
+             `points` berilsa — [(qiymat, ball), ...] nuqtalar orasida chiziqli (S&P jadvali kabi pog'onali chegara).
   rank     — o'z turi ichida foizli o'rin (miqyos omili uchun).
   category — `levels` lug'atidagi qiymat bo'yicha ball.
 `standard` — chegaraning manbasi; standartga tayanmagan chegaralar `expert=True` ("dastlabki ekspert chegarasi").
@@ -14,7 +15,8 @@ MODEL_VERSION = "v1"
 
 # Reyting harflari: (quyi chegara, harf)
 LETTERS = [(85, "A"), (70, "B"), (55, "C"), (40, "D"), (0, "E")]
-MIN_COVERAGE = 0.60          # vazn qamrovi shundan kam bo'lsa harf berilmaydi
+MIN_COVERAGE = 0.60          # vazn qamrovi shundan kam bo'lsa harf berilmaydi ("indikativ ball")
+MIN_SCORE_COVERAGE = 0.30    # shundan kam bo'lsa ball umuman chiqmaydi
 FLAG_PENALTY = 3.0           # har bir red flag uchun
 FLAG_PENALTY_MAX = 15.0
 
@@ -69,7 +71,7 @@ TYPES = {
                                standard="Dastlabki ekspert chegarasi", expert=True),
             "roe": dict(label="Kapital rentabelligi (ROE), %", factor="earnings", kind="linear", lo=0, hi=20,
                         standard="Dastlabki ekspert chegarasi", expert=True),
-            "premiums": dict(label="Jami mukofotlar, mlrd so'm", factor="scale", kind="rank",
+            "premiums": dict(label="Jami mukofotlar (yil boshidan), mln so'm", factor="scale", kind="rank",
                              standard="O'z turi ichida foizli o'rin"),
             "reinsurance_share": dict(label="Qayta sug'urtaga berilgan ulush, %", factor="reinsurance", kind="linear",
                                       lo=60, hi=10, standard="Dastlabki ekspert chegarasi", expert=True),
@@ -81,24 +83,29 @@ TYPES = {
         "factors": [
             ("leverage", "Qarz yuki va qoplash", 35, "Moody's: Leverage and coverage"),
             ("profitability", "Rentabellik", 20, "Moody's: Profitability"),
-            ("liquidity", "Likvidlik", 15, "Joriy likvidlik"),
+            ("liquidity", "Likvidlik", 15, "Joriy va mutlaq likvidlik"),
             ("growth", "O'sish", 10, "Daromad o'sishi"),
             ("governance", "Boshqaruv va shaffoflik", 20, "Audit xulosasi"),
         ],
         "indicators": {
-            "debt_ebit": dict(label="Qarz / operatsion foyda, x", factor="leverage", kind="linear", lo=5, hi=1.5,
-                              standard="S&P: <1,5x minimal, >5x yuqori qarz yuki (EBITDA o'rniga operatsion foyda)"),
-            "interest_cover": dict(label="Foizlarni qoplash, x", factor="leverage", kind="linear", lo=1, hi=13,
-                                   standard="S&P: >13x minimal, <1x yuqori risk"),
-            "debt_equity": dict(label="Qarz / kapital, x", factor="leverage", kind="linear", lo=2, hi=0.3,
-                                standard="Dastlabki ekspert chegarasi", expert=True),
+            "debt_ebit": dict(label="Qarz / operatsion foyda, x", factor="leverage", kind="linear",
+                              points=[(1, 100), (1.5, 90), (2, 80), (3, 65), (4, 45), (5, 25), (7, 0)],
+                              standard="S&P qarz jadvali (EBITDA o'rniga asosiy faoliyat foydasi)"),
+            "interest_cover": dict(label="Foizlarni qoplash, x", factor="leverage", kind="linear",
+                                   points=[(1, 0), (2, 25), (3, 45), (6, 65), (10, 80), (15, 90), (20, 100)],
+                                   standard="S&P qarz jadvali"),
+            "debt_capital": dict(label="Qarz / (qarz + kapital), %", factor="leverage", kind="linear",
+                                 points=[(10, 100), (25, 90), (35, 80), (45, 65), (50, 45), (60, 25), (80, 0)],
+                                 standard="S&P qarz jadvali"),
             "net_margin": dict(label="Sof foyda marjasi, %", factor="profitability", kind="linear", lo=0, hi=15,
                                standard="Dastlabki ekspert chegarasi", expert=True),
             "roe": dict(label="Kapital rentabelligi (ROE), %", factor="profitability", kind="linear", lo=0, hi=20,
                         standard="Dastlabki ekspert chegarasi", expert=True),
-            "current_ratio": dict(label="Joriy likvidlik, x", factor="liquidity", kind="linear", lo=0.8, hi=2,
+            "current_ratio": dict(label="Joriy likvidlik, x", factor="liquidity", kind="linear", lo=0.5, hi=2,
                                   standard="Dastlabki ekspert chegarasi", expert=True),
-            "revenue_growth": dict(label="Daromad o'sishi, %", factor="growth", kind="linear", lo=-10, hi=20,
+            "abs_liq": dict(label="Mutlaq likvidlik, x", factor="liquidity", kind="linear", lo=0, hi=0.2,
+                            standard="Dastlabki ekspert chegarasi", expert=True),
+            "revenue_growth": dict(label="Daromad o'sishi, %", factor="growth", kind="linear", lo=-5, hi=20,
                                    standard="Dastlabki ekspert chegarasi", expert=True),
             "audit": dict(label="Audit xulosasi", factor="governance", kind="category",
                           levels={"ijobiy": 100, "shartli": 50, "salbiy": 0, "rad etilgan": 0},
@@ -109,18 +116,22 @@ TYPES = {
 
 # Red flag qoidalari: (tur, ko'rsatkich, shart, matn)
 FLAG_RULES = [
-    ("bank", "car", lambda v: v < 8, "CAR Basel III minimumidan (8%) past"),
     ("bank", "npl", lambda v: v > 10, "NPL 10% dan yuqori"),
-    ("bank", "roa", lambda v: v < 0, "Zarar bilan ishlagan (ROA manfiy)"),
-    ("bank", "loans_deposits", lambda v: v > 150, "Kreditlar depozitlardan 1,5 baravar ko'p"),
+    ("bank", "roa", lambda v: v < 0, "Zarar bilan ishlagan"),
+    ("bank", "car", lambda v: v < 13, "Kapital yetarliligi Markaziy bank me'yoridan (13%) past"),
+    ("insurer", "loss_ratio", lambda v: v > 100, "To'lovlar mukofotlardan ko'p"),
+    ("insurer", "reinsurance_share", lambda v: v > 70, "Qayta sug'urtaga 70% dan ortiq bog'liqlik"),
     ("insurer", "solvency", lambda v: v < 100, "To'lov qobiliyati 100% dan past"),
-    ("insurer", "combined", lambda v: v > 110, "Anderrayting zararli (kombinatsiyalangan koeff. > 110%)"),
-    ("insurer", "roe", lambda v: v < 0, "Zarar bilan ishlagan"),
-    ("nonfin", "debt_equity", lambda v: v < 0, "Manfiy kapital"),
-    ("nonfin", "net_margin", lambda v: v < 0, "Zarar bilan ishlagan"),
+    ("insurer", "combined", lambda v: v > 100, "Kombinatsiyalangan koeffitsiyent 100% dan yuqori"),
     ("nonfin", "current_ratio", lambda v: v < 1, "Joriy likvidlik 1 dan past"),
-    ("nonfin", "interest_cover", lambda v: v < 1, "Foizlar operatsion foyda bilan qoplanmaydi"),
-    ("nonfin", "audit", lambda v: v in ("salbiy", "rad etilgan"), "Audit xulosasi salbiy yoki rad etilgan"),
+    ("nonfin", "audit", lambda v: v in ("shartli", "salbiy", "rad etilgan"), "Audit fikri shartli yoki salbiy"),
+]
+# Hisobot satrlaridan aniqlanadigan flaglar (yig'uvchi qo'shadi, manba "R"):
+#   sof zarar; operatsion zarar; majburiyatlar aktivlarning 85% idan ortiq; xususiy kapital manfiy;
+#   audit xulosasi e'lon qilinmagan.
+COLLECTOR_FLAGS = [
+    "Sof zarar", "Asosiy faoliyatdan zarar", "Majburiyatlar aktivlarning 85% idan ortiq",
+    "Xususiy kapital manfiy", "Audit xulosasi Openinfo'da e'lon qilinmagan",
 ]
 
 
@@ -137,6 +148,7 @@ def public_methodology():
         "version": MODEL_VERSION,
         "letters": [{"min": t, "letter": l} for t, l in LETTERS],
         "min_coverage": MIN_COVERAGE,
+        "min_score_coverage": MIN_SCORE_COVERAGE,
         "flag_penalty": FLAG_PENALTY,
         "flag_penalty_max": FLAG_PENALTY_MAX,
         "types": {
@@ -147,7 +159,8 @@ def public_methodology():
                 "indicators": {
                     ik: {k: v for k, v in spec.items()} for ik, spec in t["indicators"].items()
                 },
-                "flags": [text for tt, _, _, text in FLAG_RULES if tt == key],
+                "flags": [text for tt, _, _, text in FLAG_RULES if tt == key]
+                + (COLLECTOR_FLAGS if key == "nonfin" else []),
             }
             for key, t in TYPES.items()
         },

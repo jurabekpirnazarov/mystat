@@ -294,6 +294,14 @@ export const SERVICES: ServiceCatalogItem[] = [
     route: "/dashboards/population", icon: LayoutDashboard, duration: T.instant, users: "all", access: "open", price: T.free,
     howItWorks: [STEP.open, STEP.result],
   },
+  {
+    ...base, number: 604, sphere: 6,
+    title: { uz: "Shaxsiy scoring (demo)", ru: "Личный скоринг (демо)" },
+    description: { uz: "Moliyaviy barqarorlik bali 0–100, A–E: omillar, manbalar, red flaglar va tavsiyalar. Hozir faqat to'qima ma'lumot", ru: "Балл финансовой устойчивости 0–100, A–E: факторы, источники, red flags и рекомендации. Пока только вымышленные данные" },
+    route: "/personal-scoring", icon: Gauge, duration: T.instant, users: "all", access: "open", price: T.free,
+    howItWorks: [{ uz: "Demo kirish ma'lumotlari bilan kiring", ru: "Войдите с демо-данными" }, STEP.result],
+    keywords: ["scoring", "shaxsiy", "kredit", "ball", "reyting"],
+  },
 
   // 7. Mehnat va ish haqi
   {

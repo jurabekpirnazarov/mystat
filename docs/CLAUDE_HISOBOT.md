@@ -37,9 +37,14 @@
   - Model spetsifikatsiya bo'yicha: bo'lakli chegaralar (debt/EBIT, foiz qoplash, qarz/kapital), mutlaq likvidlik, qamrov <30% ball yo'q, 30–59% indikativ; red flaglar kengaytirildi. `real_share` (ballning real qismi).
   - Sintetik: alohida `AJSyntheticIndicator` jadvali, `SYN_` panel (15 tarmoq × 6, seed 20261211), real kompaniyalarning bo'sh ko'rsatkichlari faqat demo rejimda; real qiymat kelganda sintetigi o'chadi. Simulyatsiya variantlari ("Boshqa variant"). API: `companies/<id>/sources/`, `synthetic/` (faqat ichki).
   - Natija (real rejim): bank 35 reyting (o'rtacha 65,7); sug'urta 31 reyting + 4 indikativ; nomoliyaviy 474 reyting + 26 indikativ + 91 ballsiz. 14 test o'tadi.
+- **Shaxsiy scoring bo'limi (2026-12-11, faqat to'qima ma'lumot):**
+  - Backend `apps/personal_scoring/`: `methodology.py` (7 omil, 27 ko'rsatkich, chegaralar, cheklovlar 90 kun → ≤54, ijro > 1 oylik daromad → ≤69, red flaglar, kiritilmagan belgilar), `engine.py` (sof hisoblash; kredit tarixi yo'q bo'lsa omil tashlanadi; tavsiyalar; ishlash tartibi), `synthetic.py` (300 uy xo'jaligi, urug'lar 20261211/20261212; kabinet uchun 6 demo shaxs A,B,C,D,E,E), modellar `PersonalAccessLog`, `PersonalDispute`. 12 test.
+  - API `/api/personal-scoring/`: `methodology/`, `me/login|logout|score|sources|dispute/` (demo kirish sessiyada), `analytics/summary|sample|sample/<kod>/` (faqat ichki: ism/JShShIR yo'q, karta ochilishi jurnalga yoziladi). Faqat DEBUG, `SYNTHETIC_DATA` yoki `PERSONAL_SCORING_DEMO=True` da ochiq.
+  - Frontend: `/personal-scoring` (kabinet, `PersonalScoringCabinet.tsx`), `/personal-scoring/platform` (tahlilchi sahifasi), katalogda xizmat 604.
 
 ## 5. Qolgan ishlar
 - **AJ scoring:** audit xulosasi PDF'da, o'qilmaydi (Boshqaruv omili yo'q, nomoliyaviy qamrov 80%); bank CAR/LCR va sug'urta solvency/combined ochiq manbada topilmadi; stat.uz 403; tarmoq IFUT emas OKONX; qarzsiz kichik kompaniyalar 100 oladi (miqyos omili yo'q); alohida `sources`/`model_versions` jadvallari yo'q; davriy yangilash (cron), backtesting, mutaxassis tasdig'i, manbalar foydalanish shartlari, tarixiy dinamika, solishtirish, CSV/PDF eksport, `Ktut` ga STIR orqali ulash qolgan.
+- **Shaxsiy scoring:** huquqiy xulosa (shaxsga doir ma'lumot, kredit axboroti, statistika siri); manba tizimlari bilan kelishuv va ulanish (kredit byurosi, MIB, soliq, INPS, kommunal, kadastr, banklar); OneID kirish va rozilik boshqaruvi; real jadvallar (persons, consents, person_facts, employment_history, credit_history, enforcement_cases, person_scores); real ma'lumotda vazn/chegaralarni tekshirish; guruhlar bo'yicha adolatlilik tekshiruvi; cheklov qoidalarini tasdiqlash; ball tarixi (oyma-oy); xavfsizlik tekshiruvi.
 - `dwh` bazasiga (host `db`) cloud'dan ulanib bo'lmaydi, haqiqiy ma'lumot hali ko'rilmagan. Dump yoki kompyuter ulanishi kerak; keyin `mode=fill` bilan yuklash.
 - Admin importi (`TradeDataExcelResource`) hali eski: kalit faqat (yil, davlat, mahsulot), `GOD` formati. Yagona servisga o'tkazish kerak.
 - Import uchun avtomatik test yozilmagan (bosh nol, fill rejimi, atomiklik).
@@ -62,3 +67,4 @@
 - **2026-12-02:** Server (`172.30.30.30`) cloud'dan ochilmaydi (8085, 8929 GitLab, `db`). Server kodi: GitHub `claude/wizardly-einstein-zhwkoi` (`f40e98c`, DWH asosi; DWH keyin `jurabekpirnazarov/dwh` ga ko'chgan, unga ruxsat yo'q). Siz bergan `dwh`/`prod` bazasi shu DWH stekiniki (tashqi port 5440). Umumiy tahlil va keyingi qadamlar suhbatda.
 - **2026-12-11:** Korxona scoring (AJ) bo'limi qo'shildi (4-bo'lim), demo ma'lumot bilan lokal ishga tushirildi; real `aj.json` kutilmoqda.
 - **2026-12-11 (2):** AJ scoring ochiq manbalardan (Openinfo, CBU, NAPP, UZSE) real ma'lumot bilan to'ldirildi, spetsifikatsiya qoidalari kiritildi (4 va 5-bo'lim).
+- **2026-12-11 (3):** Korxona scoring statik nusxasi claude.ai artifact sifatida e'lon qilindi; Shaxsiy scoring bo'limi (to'qima ma'lumot bilan) qo'shildi (4 va 5-bo'lim).

@@ -13,12 +13,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='sitesettings',
             name='main_server_client_id',
-            field=models.CharField(blank=True, null=True, verbose_name='Main server client id'),
+            field=models.CharField(blank=True, max_length=255, null=True, verbose_name='Main server client id'),
         ),
         migrations.AddField(
             model_name='sitesettings',
             name='main_server_client_secret',
-            field=models.CharField(blank=True, null=True, verbose_name='Main server client secret'),
+            field=models.CharField(blank=True, max_length=255, null=True, verbose_name='Main server client secret'),
         ),
         migrations.AlterField(
             model_name='aboutportal',

@@ -57,8 +57,8 @@ class SingletonModel(models.Model):
 
 class SiteSettings(SingletonModel):
     #Korxona va tashkilotlar to'g'risida ma'lumot olish uchun registr serverdagi authorizatsiya ma'lumotlarini saqlab ketdim
-    main_server_client_id = models.CharField(verbose_name=_("Main server client id"), blank=True, null=True)
-    main_server_client_secret = models.CharField(verbose_name=_("Main server client secret"), blank=True, null=True)
+    main_server_client_id = models.CharField(verbose_name=_("Main server client id"), max_length=255, blank=True, null=True)
+    main_server_client_secret = models.CharField(verbose_name=_("Main server client secret"), max_length=255, blank=True, null=True)
 
 
     site_name = models.CharField(max_length=200, default="Mening Saytim")

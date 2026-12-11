@@ -72,6 +72,7 @@ LOCAL_APPS = [
     'apps.siat',
     'apps.credits',
     'apps.portal',  # MYGOV_DIZAYN MG-10, MG-11
+    'apps.aj_scoring',  # Korxona (AJ) scoring
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -392,6 +393,9 @@ PAGINATION_PAGE_SIZE = config('PAGINATION_PAGE_SIZE', default=20, cast=int)
 MAX_UPLOAD_SIZE = config('MAX_UPLOAD_SIZE', default=5242880, cast=int)  # 5MB
 
 # Celery
+# AJ scoring: demo rejim va simulyatsiya ommaviy foydalanuvchilarga ochiqmi (standart: faqat staff/dev)
+AJ_SCORING_DEMO_PUBLIC = config('AJ_SCORING_DEMO_PUBLIC', default=False, cast=bool)
+
 CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379')
 CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379')
 CELERY_ACCEPT_CONTENT = ['application/json']

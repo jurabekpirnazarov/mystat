@@ -86,6 +86,7 @@ const CitizensHub = lazy(() => import("./pages/citizens/CitizensHub"));
 const Regions = lazy(() => import("./pages/Regions"));
 const CompanyScoreMethodology = lazy(() => import("./pages/CompanyScoreMethodology"));
 const CompanyScoreShowcase = lazy(() => import("./pages/CompanyScoreShowcase"));
+const AjScoring = lazy(() => import("./pages/AjScoring"));
 const CompanyProfile = lazy(() => import("./pages/company/CompanyProfile"));
 const RegionProfile = lazy(() => import("./pages/RegionProfile"));
 const MySalary = lazy(() => import("./pages/citizens/MySalary"));
@@ -178,6 +179,7 @@ function AppRoutes() {
           <Route path="/methodology/company-score" element={<CompanyScoreMethodology />} />
           {/* KR-34: komponentlar namoyishi faqat ishlab chiqishda (production'da ochiq sahifa bo'lmasin) */}
           {import.meta.env.DEV && <Route path="/company-score/components" element={<CompanyScoreShowcase />} />}
+          <Route path="/aj-scoring" element={<AjScoring />} />
           <Route path="/company/:stir" element={<CompanyProfile />} />
           <Route path="/regions/:id" element={<RegionProfile />} />
           <Route path="/my-salary" element={<MySalary />} />

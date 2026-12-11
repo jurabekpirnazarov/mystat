@@ -46,6 +46,7 @@ urlpatterns += [
     path('api/open/', include('apps.open_api.urls', namespace='open_api')),
     path('api/portal/', include('apps.portal.urls', namespace='portal')),  # MYGOV_DIZAYN MG-10, MG-11
     path('api/consultations/', include('apps.consultations.urls', namespace='consultations')),
+    path('api/aj-scoring/', include('apps.aj_scoring.urls', namespace='aj_scoring')),
 ]
 
 

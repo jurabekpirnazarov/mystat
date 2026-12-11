@@ -26,7 +26,14 @@
   - `trade-flows/?compare_year=` : bir xil davr bo'yicha taqqoslash (`compare_value`, `compare_pct`, `compare.comparable`), `limit` 1000 gacha. Eksport: `year2` ustunlari, chegara 1 000 000 qator, XLSX `write_only`.
   - Frontend `TradeFlows.tsx`: taqqoslashda jadval, "Farq" ustuni, ogohlantirish, "Hammasi" tugmasi.
 
+- **Korxona scoring (AJ) bo'limi qo'shildi (2026-12-11):**
+  - Backend: `backend/apps/aj_scoring/` — `methodology.py` (Bank CAMELS, Sug'urta Solvency II, Nomoliyaviy Moody's/S&P; vaznlar, chegaralar, red flag qoidalari, `MODEL_VERSION=v1`), `engine.py` (sof hisoblash: chiziqli 0–100, foizli o'rin, kategoriya; yetishmagan ko'rsatkich tashlanadi; flag −3, ko'pi bilan −15; qamrov <60% bo'lsa harf yo'q), modellar `AJCompany/AJIndicator/AJFlag/AJScore` (ball model versiyasi bilan saqlanadi), 9 ta test.
+  - API `/api/aj-scoring/`: `companies/`, `companies/<code>/`, `companies/<code>/simulate/` (POST, saqlanmaydi), `methodology/`. Real rejimda faqat Real/Hisoblangan manbalar hisobga olinadi, sintetik kompaniyalar ko'rinmaydi.
+  - Buyruqlar: `load_aj_scoring --file aj.json [--replace]` (foydalanuvchi spetsifikatsiyasidagi JSON format), `aj_scoring_recompute`, `seed_aj_demo` (faqat DEBUG/SYNTHETIC_DATA da, "Namuna ..." to'qima kompaniyalar).
+  - Frontend: `/aj-scoring` (`pages/AjScoring.tsx`, `api/ajScoring.ts`), katalogda xizmat 109. Demo rejim va simulyatsiya faqat staff yoki `AJ_SCORING_DEMO_PUBLIC=True` / DEBUG da.
+
 ## 5. Qolgan ishlar
+- **AJ scoring:** real ma'lumot (`aj.json`, `build_aj.py` chiqishi) hali yuklanmagan — sessiyada fayllar yo'q edi; vaznlar va chegaralar mutaxassis tasdig'ini kutadi; banklar ROA/ROE/CAR/LCR, sug'urta solvency/combined ratio real qiymatlari kerak; Openinfo/UZSE/cbu.uz collector, tarixiy dinamika, solishtirish, CSV/PDF eksport, STIR orqali `Ktut` ga ulash.
 - `dwh` bazasiga (host `db`) cloud'dan ulanib bo'lmaydi, haqiqiy ma'lumot hali ko'rilmagan. Dump yoki kompyuter ulanishi kerak; keyin `mode=fill` bilan yuklash.
 - Admin importi (`TradeDataExcelResource`) hali eski: kalit faqat (yil, davlat, mahsulot), `GOD` formati. Yagona servisga o'tkazish kerak.
 - Import uchun avtomatik test yozilmagan (bosh nol, fill rejimi, atomiklik).
@@ -47,3 +54,4 @@
 - **2026-11-19:** Tashqi savdo import/eksport tahlil qilindi, frontend (5173) va backend (8000, Postgres 16) lokal ishga tushirildi (4 va 5-bo'limlarga qarang).
 - **2026-11-27:** Import servisi, `trade-flows` taqqoslash va eksport tuzatildi; dwh ulanishi bloklangan (5-bo'lim).
 - **2026-12-02:** Server (`172.30.30.30`) cloud'dan ochilmaydi (8085, 8929 GitLab, `db`). Server kodi: GitHub `claude/wizardly-einstein-zhwkoi` (`f40e98c`, DWH asosi; DWH keyin `jurabekpirnazarov/dwh` ga ko'chgan, unga ruxsat yo'q). Siz bergan `dwh`/`prod` bazasi shu DWH stekiniki (tashqi port 5440). Umumiy tahlil va keyingi qadamlar suhbatda.
+- **2026-12-11:** Korxona scoring (AJ) bo'limi qo'shildi (4-bo'lim), demo ma'lumot bilan lokal ishga tushirildi; real `aj.json` kutilmoqda.

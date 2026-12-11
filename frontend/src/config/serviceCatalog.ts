@@ -147,6 +147,14 @@ export const SERVICES: ServiceCatalogItem[] = [
     route: "/cabinet/organization", icon: Building, duration: T.instant, users: "legal", access: "login", price: T.freeLogin,
     howItWorks: [STEP.login, STEP.result],
   },
+  {
+    ...base, number: 109, sphere: 1, subcategory: "score",
+    title: { uz: "Korxona scoring (AJ)", ru: "Скоринг предприятий (АО)" },
+    description: { uz: "Aksiyadorlik jamiyatlari: ochiq manbalar asosida 0–100 ball, A–E reyting, omillar va red flaglar", ru: "Акционерные общества: балл 0–100 по открытым источникам, рейтинг A–E, факторы и red flags" },
+    route: "/aj-scoring", icon: Gauge, duration: T.instant, users: "all", access: "open", price: T.free,
+    howItWorks: [STEP.open, { uz: "Ro'yxatdan kompaniyani tanlang", ru: "Выберите компанию из списка" }, STEP.result],
+    keywords: ["scoring", "reyting", "aj", "aksiyadorlik", "bank", "sug'urta"],
+  },
 
   // 2. Hisobot topshirish
   {

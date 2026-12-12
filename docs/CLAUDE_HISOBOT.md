@@ -68,3 +68,4 @@
 - **2026-12-11:** Korxona scoring (AJ) bo'limi qo'shildi (4-bo'lim), demo ma'lumot bilan lokal ishga tushirildi; real `aj.json` kutilmoqda.
 - **2026-12-11 (2):** AJ scoring ochiq manbalardan (Openinfo, CBU, NAPP, UZSE) real ma'lumot bilan to'ldirildi, spetsifikatsiya qoidalari kiritildi (4 va 5-bo'lim).
 - **2026-12-11 (3):** Korxona scoring statik nusxasi claude.ai artifact sifatida e'lon qilindi; Shaxsiy scoring bo'limi (to'qima ma'lumot bilan) qo'shildi (4 va 5-bo'lim).
+- **2026-12-12:** Loyiha SQLite bilan ham ishlaydi (0026 migratsiya tuzatildi); lokal ishga tushirish yo'riqnomasi `docs/LOKAL_ISHGA_TUSHIRISH.md`.

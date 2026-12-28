@@ -75,44 +75,49 @@ export default function LockedSection({ stir, section, balance, onUnlocked }: Pr
   };
 
   const start = () => (skipConfirm() ? doUnlock() : setConfirm(true));
-  const btn = "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium";
+  const btn = "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold hover:no-underline";
 
   let action: JSX.Element;
   let note: string | null = null;
   if (section.insufficient || opt?.reason === "insufficient_data") {
-    action = <span className={`${btn} cursor-not-allowed bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300`}>Ma'lumot yetarli emas</span>;
+    action = <span className={`${btn} cursor-not-allowed bg-white/15 text-white/80`}>Ma'lumot yetarli emas</span>;
     note = "Bu korxona uchun ishonchli ball yo'q, shuning uchun bo'limni ochib bo'lmaydi va hamyondan pul yechilmaydi.";
   } else if (!opt || opt.reason === "login") {
-    action = <Link to={loginUrl(location.pathname + location.search)} className={`${btn} bg-blue-600 text-white hover:bg-blue-700`}>Kirish</Link>;
+    action = <Link to={loginUrl(location.pathname + location.search)} className={`${btn} bg-[rgb(var(--xh-amber))] text-[rgb(22_32_48)] hover:brightness-105`}>Kirish</Link>;
     note = "Bo'limni ochish uchun tizimga kiring.";
   } else if (opt.reason === "plan_required") {
-    action = <Link to="/tariffs#scoring" className={`${btn} bg-blue-600 text-white hover:bg-blue-700`}>Tarif tanlang</Link>;
+    action = <Link to="/tariffs#scoring" className={`${btn} bg-[rgb(var(--xh-amber))] text-[rgb(22_32_48)] hover:brightness-105`}>Tarif tanlang</Link>;
     note = `${PLAN_NAMES[opt.min_plan] ?? opt.min_plan} va undan yuqori tarifda ochiladi.`;
   } else if (opt.reason === "insufficient") {
-    action = <Link to="/tariffs#scoring" className={`${btn} bg-amber-500 text-white hover:bg-amber-600`}>Hamyonni to'ldirish</Link>;
+    action = <Link to="/tariffs#scoring" className={`${btn} bg-[rgb(var(--xh-amber))] text-[rgb(22_32_48)] hover:brightness-105`}>Hamyonni to'ldirish</Link>;
     note = `Kerak: ${formatCredits(credits)}, qoldiq: ${formatCredits(balance)}.`;
   } else if (opt.reason) {
-    action = <span className={`${btn} cursor-not-allowed bg-gray-100 text-gray-500`}>Hozir mavjud emas</span>;
+    action = <span className={`${btn} cursor-not-allowed bg-white/15 text-white/80`}>Hozir mavjud emas</span>;
   } else {
     action = (
-      <button type="button" onClick={start} disabled={busy} className={`${btn} bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60`}>
+      <button type="button" onClick={start} disabled={busy} className={`${btn} bg-[rgb(var(--xh-amber))] text-[rgb(22_32_48)] hover:brightness-105 disabled:opacity-60`}>
         <Lock className="h-4 w-4" aria-hidden="true" /> Ochish · {formatCredits(credits)} (qoldiq {formatCredits(balance)})
       </button>
     );
   }
 
+  // MAHSULOT_SAHIFA_DIZAYN.md XH-10 uslubi: to'q panel, sariq tugma (mahsulot sahifasidagi pullik blok bilan bir xil)
   return (
-    <div className="relative min-h-[260px] overflow-hidden rounded-xl border border-dashed border-gray-300 dark:border-gray-600 p-4">
-      <Placeholder />
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/70 p-4 text-center dark:bg-gray-900/70">
-        <p className="flex items-center gap-1 text-sm font-semibold text-gray-900 dark:text-white"><Lock className="h-4 w-4" aria-hidden="true" /> {section.title}</p>
-        <p className="max-w-md text-xs text-gray-600 dark:text-gray-300">Bu bo'limda: {section.summary}</p>
+    <section className="relative overflow-hidden rounded-2xl bg-[rgb(var(--xh-ink))] p-6 text-white sm:p-7">
+      <div className="flex items-start justify-between gap-4">
+        <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgb(var(--xh-amber))] text-[rgb(22_32_48)]"><Lock className="h-5 w-5" /></span>
+        {credits > 0 && <span className="text-2xl font-extrabold tabular-nums text-[rgb(var(--xh-amber))]">{formatCredits(credits)}</span>}
+      </div>
+      <h3 className="mb-2 mt-4 text-xl font-bold">{section.title}</h3>
+      <p className="m-0 max-w-2xl text-sm text-white/85">Bu bo'limda: {section.summary}</p>
+      <div className="mt-5 rounded-xl bg-white/5 p-4 opacity-80"><Placeholder /></div>
+      <div className="mt-5 flex flex-col items-start gap-2">
         {action}
-        {note && <p className="text-xs text-gray-500 dark:text-gray-400">{note}</p>}
-        {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+        {note && <p className="m-0 text-xs text-white/75">{note}</p>}
+        {error && <p role="alert" className="m-0 text-xs text-[#ffb4b4]">{error}</p>}
       </div>
       {confirm && opt && <ConfirmDialog credits={credits} title={section.title} busy={busy} error={error} onCancel={() => setConfirm(false)} onConfirm={doUnlock} />}
-    </div>
+    </section>
   );
 }
 
@@ -137,7 +142,7 @@ function ConfirmDialog({ credits, title, busy, error, onCancel, onConfirm }: {
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onCancel}>
-      <div role="dialog" aria-modal="true" aria-labelledby="unlock-title" className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-gray-800" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="unlock-title" className="w-full max-w-sm rounded-2xl bg-white p-5 text-left shadow-xl dark:bg-gray-800" onClick={(e) => e.stopPropagation()}>
         <h2 id="unlock-title" className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
         <p className="mt-2 text-sm text-gray-700 dark:text-gray-200">{formatCredits(credits)} yechiladi, bo'lim 30 kun ochiq turadi. Shu vaqt ichida qayta kirish va vaznlarni almashtirish bepul.</p>
         <label className="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
@@ -146,7 +151,7 @@ function ConfirmDialog({ credits, title, busy, error, onCancel, onConfirm }: {
         {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Bekor qilish</button>
-          <button ref={okRef} type="button" onClick={confirm} disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
+          <button ref={okRef} type="button" onClick={confirm} disabled={busy} className="rounded-xl bg-[rgb(var(--xh-brand))] px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60">
             {busy ? "Ochilmoqda…" : `Ochish · ${formatCredits(credits)}`}
           </button>
         </div>

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, BookOpen, FileDown, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Building2, FileDown, Search, ShieldCheck } from "lucide-react";
+import { XhShell, xhBtnPrimary, xhBtnSecondary, xhShadow } from "../../components/xh";
 import { fetchCompanyCard, searchCompanies, type CardSearchRow, type CompanyCard } from "../../api/companyCard";
-import { ApiErrorState, EmptyState, PageHeader, Skeleton } from "../../components/ui";
+import { ApiErrorState, EmptyState, Skeleton } from "../../components/ui";
 import CompanyScoreBadge from "../../components/company-score/CompanyScoreBadge";
 import { CardBadges, CertificateLink, DisciplineBlock, PassportBlock, ProductionBlock } from "../../components/company-card/CardBlocks";
 import { exportElementToPdf } from "../../utils/exportPdf";
@@ -58,24 +59,21 @@ export default function CompanyCheck() {
   };
 
   return (
-    <div className="py-2">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <PageHeader
-          title="Kontragentni tekshirish"
-          description="Bitim oldidan: korxonaning statistik rekvizitlari, majburiy hisobotlari va ishlab chiqarishi — rasmiy statistik manbalardan, bepul."
-          breadcrumbs={[{ label: "Bosh sahifa", to: "/" }, { label: "Xizmatlar", to: "/services" }, { label: "Kontragentni tekshirish" }]}
-        />
-
-        <form onSubmit={submit} className="mb-6 flex gap-2">
+    <XhShell icon={ShieldCheck} overline="Korxonalar va tashkilotlar · Xizmat № 102" title="Kontragentni tekshirish" closeTo="/spheres/1" closeLabel="Yopish, soha sahifasiga qaytish">
+        <div className="rounded-2xl bg-[linear-gradient(120deg,rgb(var(--xh-brand-deep))_0%,rgb(var(--xh-brand))_100%)] p-6 text-white sm:p-8">
+        <h1 className="sr-only">Kontragentni tekshirish</h1>
+        <p className="m-0 mb-4 max-w-3xl text-[15px] text-white/90">Bitim oldidan: korxonaning statistik rekvizitlari, majburiy hisobotlari, ishlab chiqarishi va bali — rasmiy statistik manbalardan, bepul.</p>
+        <form onSubmit={submit} className="flex gap-2 rounded-2xl bg-white p-2 shadow-[0_22px_44px_-20px_rgba(0,0,0,0.45)]">
           <label htmlFor="check-q" className="sr-only">STIR yoki korxona nomi</label>
           <input id="check-q" value={input} onChange={(e) => setInput(e.target.value)} autoComplete="off"
             placeholder="STIR (9 raqam) yoki korxona nomi"
-            className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white" />
+            className="h-12 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 text-base text-[#1b2530] outline-none placeholder:text-[#6b7885]" />
           <button type="submit" disabled={input.trim().length < 3}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50">
-            <Search className="h-4 w-4" aria-hidden="true" />Tekshirish
+            className="inline-flex h-12 items-center gap-2 rounded-xl bg-[rgb(var(--xh-brand))] px-5 font-bold text-white hover:brightness-110 disabled:opacity-50">
+            <Search className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Tekshirish</span>
           </button>
         </form>
+        </div>
 
         {loading ? (
           <div className="space-y-4"><Skeleton variant="card" /><Skeleton variant="table" rows={5} /></div>
@@ -90,11 +88,14 @@ export default function CompanyCheck() {
           <div className="space-y-4">
           {/* IH-11: "Karta xulosasi" PDF — shu blok (sarlavha, belgilar, bo'limlar, izoh) sahifadagi ko'rinishida */}
           <div ref={cardRef} className="space-y-4">
-            <p className="text-xs text-gray-500">my.stat.uz · Kontragent kartasi · {formatDateTime(new Date().toISOString())}</p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">{card.passport.name ?? `STIR ${card.stir}`}</h2>
-                <p className="text-sm text-gray-500">STIR {card.stir}{card.passport.okpo ? ` · OKPO ${card.passport.okpo}` : ""}</p>
+            <p className="m-0 text-xs text-[rgb(var(--ds-text-muted))]">my.stat.uz · Kontragent kartasi · {formatDateTime(new Date().toISOString())}</p>
+            <div className={`flex flex-col gap-3 rounded-2xl bg-[rgb(var(--ds-surface))] p-5 sm:flex-row sm:items-center sm:justify-between ${xhShadow}`}>
+              <div className="flex min-w-0 items-center gap-4">
+                <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[rgb(var(--xh-sky))] text-[rgb(var(--xh-brand))]"><Building2 className="h-6 w-6" /></span>
+                <div className="min-w-0">
+                  <h2 className="m-0 text-xl font-bold">{card.passport.name ?? `STIR ${card.stir}`}</h2>
+                  <p className="m-0 text-sm text-[rgb(var(--ds-text-muted))]">STIR <b className="mono">{card.stir}</b>{card.passport.okpo ? ` · OKPO ${card.passport.okpo}` : ""}</p>
+                </div>
               </div>
               {card.score && <CompanyScoreBadge score={card.score} size="md" to={card.links.profile} />}
             </div>
@@ -114,15 +115,15 @@ export default function CompanyCheck() {
                   try { await exportElementToPdf(cardRef.current, `kontragent-${card.stir}.pdf`, !!card.score?.is_synthetic); }
                   finally { setPdfBusy(false); }
                 }}
-                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 hover:border-blue-300 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">
-                <FileDown className="h-4 w-4 text-blue-600" aria-hidden="true" />{pdfBusy ? "Tayyorlanmoqda..." : "Karta xulosasi (PDF)"}
+                className={xhBtnSecondary}>
+                <FileDown className="h-4 w-4 text-[rgb(var(--xh-brand))]" aria-hidden="true" />{pdfBusy ? "Tayyorlanmoqda..." : "Karta xulosasi (PDF)"}
               </button>
               <CertificateLink to={card.links.certificate} />
-              <Link to="/methodology/company-card" className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-600 hover:text-blue-700 dark:text-gray-300">
+              <Link to="/methodology/company-card" className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[rgb(var(--ds-text-muted))] hover:text-[rgb(var(--xh-brand))]">
                 <BookOpen className="h-4 w-4" aria-hidden="true" />Manbalar va cheklovlar
               </Link>
               {card.score && (
-                <Link to={card.links.profile} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                <Link to={card.links.profile} className={`${xhBtnPrimary} hover:no-underline`}>
                   Korxona profili va ball tarkibi <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               )}
@@ -132,12 +133,12 @@ export default function CompanyCheck() {
           rows.length === 0 ? (
             <EmptyState title="Korxona topilmadi" description="STIR'ni to'liq (9 raqam) kiriting yoki nomning boshqa qismini yozing." />
           ) : (
-            <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
+            <ul className={`m-0 list-none divide-y divide-[rgb(var(--ds-border))] overflow-hidden rounded-2xl bg-[rgb(var(--ds-surface))] p-0 ${xhShadow}`}>
               {rows.map((r) => (
                 <li key={r.stir}>
-                  <Link to={`/check?stir=${r.stir}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                  <Link to={`/check?stir=${r.stir}`} className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-[rgb(var(--ds-bg))] hover:no-underline">
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-900 dark:text-white">{r.name}</span>
+                      <span className="block truncate font-semibold text-[rgb(var(--ds-text))]">{r.name}</span>
                       <span className="text-xs text-gray-500">
                         STIR {r.stir}{r.district ? ` · ${r.district}` : ""}{r.products ? ` · ${r.products} mahsulot turi` : ""}
                       </span>
@@ -149,9 +150,20 @@ export default function CompanyCheck() {
             </ul>
           )
         ) : (
-          <p className="text-sm text-gray-500">STIR yoki korxona nomini kiriting. Karta bepul va ro'yxatdan o'tishni talab qilmaydi.</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              ["Pasport", "Rekvizitlar, OKED, hudud va mulkchilik"],
+              ["Hisobot intizomi", "Majburiy statistik hisobotlar va muddatlar"],
+              ["Ball", "Korxona bali va sinfi (ochiq bo'lsa)"],
+            ].map(([t, d], i) => (
+              <div key={t} className={`rounded-2xl p-5 ${["bg-[rgb(var(--xh-sky))]", "bg-[rgb(var(--xh-mint))]", "bg-[rgb(var(--xh-sand))]"][i]} text-[rgb(var(--xh-on-tint))]`}>
+                <p className="m-0 font-bold">{t}</p>
+                <p className="m-0 mt-1 text-xs opacity-80">{d}</p>
+              </div>
+            ))}
+            <p className="m-0 text-sm text-[rgb(var(--ds-text-muted))] sm:col-span-3">STIR yoki korxona nomini kiriting. Karta bepul va ro'yxatdan o'tishni talab qilmaydi. O'z balingiz: <Link to="/my-score" className="font-medium text-[rgb(var(--xh-brand))] underline">Mening ballim</Link>.</p>
+          </div>
         )}
-      </div>
-    </div>
+    </XhShell>
   );
 }

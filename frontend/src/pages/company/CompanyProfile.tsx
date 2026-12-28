@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { CartesianGrid, Legend, Line, LineChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, Building2, Download, Info, Link2, MapPin } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Award, Building2, ChevronRight, Database, Download, Gauge, Info, Link2, Lock, MapPin, ShieldCheck } from "lucide-react";
+import { XhBig, XhCard, XhHero, XhKpi, XhPill, XhShell, XhSmall, XhTabs, xhBtnPrimary, xhBtnSecondary, xhShadow } from "../../components/xh";
 import { fetchCompanyProfile, type BasisSection, type CompanyProfile as Profile, type DeepSection, type LockedSection as Locked } from "../../api/companyProfile";
 import type { Klass } from "../../api/companyScores";
-import CompanyScoreBadge from "../../components/company-score/CompanyScoreBadge";
 import LockedSection from "../../components/company-score/LockedSection";
 import ScoreWaterfall from "../../components/company-score/ScoreWaterfall";
 import { KLASS_STYLE } from "../../components/company-score/klassStyle";
@@ -40,17 +40,7 @@ function KlassDot({ klass, size = "h-6 w-6 text-xs" }: { klass: Klass; size?: st
 }
 
 function Card({ title, children, className = "", aside }: { title?: string; children: React.ReactNode; className?: string; aside?: React.ReactNode }) {
-  return (
-    <section className={`rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 ${className}`}>
-      {(title || aside) && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="text-sm font-semibold text-gray-900 dark:text-white">{title}</h2>}
-          {aside}
-        </div>
-      )}
-      {children}
-    </section>
-  );
+  return <XhCard title={title} aside={aside} className={className}>{children}</XhCard>;
 }
 
 /**
@@ -60,6 +50,14 @@ function Card({ title, children, className = "", aside }: { title?: string; chil
  */
 export default function CompanyProfile() {
   const { stir = "" } = useParams();
+  return <CompanyProfileView stir={stir} />;
+}
+
+/**
+ * Korxona profili ko'rinishi. `personal` — "Shaxsiy scoring" (`/my-score`): foydalanuvchining o'z korxonasi yoki YaTT'i,
+ * backend egasiga hamma bo'limni bepul beradi (`is_owner`), sarlavha va yo'l shunga mos.
+ */
+export function CompanyProfileView({ stir, personal = false }: { stir: string; personal?: boolean }) {
   const [search, setSearch] = useSearchParams();
   const preset = search.get("csp") || "muvozanatli";
   const tab = (search.get("tab") as Tab) || "general";
@@ -112,141 +110,142 @@ export default function CompanyProfile() {
     }
   };
 
+  const shell = (children: React.ReactNode) => (
+    <XhShell icon={Gauge} overline={personal ? "Shaxsiy kabinet · Shaxsiy scoring" : "Korxonalar va tashkilotlar · Korxona bali"}
+      title={personal ? "Mening ballim" : "Korxona profili va bali"} closeTo={personal ? "/cabinet" : "/partners"}
+      closeLabel={personal ? "Yopish, kabinetga qaytish" : "Yopish, hamkor qidiruviga qaytish"}>
+      {children}
+    </XhShell>
+  );
+
   if (state === "loading" && !data) {
-    return <main id="main-content" className="mx-auto max-w-6xl px-4 py-8"><Skeleton variant="card" /><Skeleton variant="chart" className="mt-4" /></main>;
+    return shell(<><Skeleton variant="card" /><Skeleton variant="chart" className="mt-4" /></>);
   }
   if (state === "notfound") {
-    return (
-      <main id="main-content" className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Korxona topilmadi</h1>
-        <p className="mt-2 text-gray-600 dark:text-gray-300">STIR {stir} bo'yicha korxona yoki uning bali yo'q.</p>
-        <Link to="/partners" className="mt-4 inline-block text-blue-600 hover:underline">Hamkor qidiruviga qaytish</Link>
-      </main>
+    return shell(
+      <div className="py-12 text-center">
+        <h1 className="text-xl font-semibold">Korxona topilmadi</h1>
+        <p className="mt-2 text-[rgb(var(--ds-text-muted))]">STIR {stir} bo'yicha korxona yoki uning bali yo'q.</p>
+        <Link to="/partners" className={`${xhBtnPrimary} mt-4 hover:no-underline`}>Hamkor qidiruviga qaytish</Link>
+      </div>,
     );
   }
   if (state === "error" || !data) {
-    return <main id="main-content" className="mx-auto max-w-3xl px-4 py-16"><ErrorState title="Profilni yuklab bo'lmadi" onRetry={() => load()} /></main>;
+    return shell(<ErrorState title="Profilni yuklab bo'lmadi" onRetry={() => load()} />);
   }
 
   const g = data.general;
   const s = g.score;
   const onUnlocked = () => load(true);
-  const panel = (id: Tab) => `${tab === id ? "" : "sm:hidden"} space-y-4`;
+  const deepOpen = !isLocked(data.deep);
+  const st = KLASS_STYLE[s?.klass || "none"];
 
-  return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <nav aria-label="Yo'l" className="mb-3 text-xs text-gray-500"><Link to="/partners" className="hover:underline">Hamkor qidiruvi</Link> / Korxona profili</nav>
-
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
-            <Building2 className="h-6 w-6 shrink-0 text-gray-400" aria-hidden="true" />
-            <span className="break-words">{g.name ?? `STIR ${stir}`}</span>
-            {data.is_synthetic && <DemoBadge />}
-          </h1>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-            STIR {g.stir}{g.legal_form && ` · ${g.legal_form}`}{g.region && <> · <MapPin className="inline h-3 w-3" aria-hidden="true" /> {g.region}</>}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {s && <CompanyScoreBadge size="md" interactive={false} score={{ stir, year: s.year, preset: data.preset, overall: s.overall, klass: s.klass, klass_name: s.klass_name, coverage: s.coverage, partial: s.partial, data_source: s.data_source, is_synthetic: s.is_synthetic }} />}
-          <button type="button" onClick={share} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
-            <Link2 className="h-4 w-4" aria-hidden="true" /> {copied ? "Nusxalandi" : "Havolani ulashish"}
+  return shell(
+    <>
+      {/* Navigatsiya va amallar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Yo'l" className="flex min-w-0 items-center gap-2 text-sm">
+          <Link to={personal ? "/cabinet" : "/partners"} className={`inline-flex items-center gap-1.5 rounded-xl bg-[rgb(var(--ds-surface))] px-3 py-2 text-[13px] text-[rgb(var(--ds-text-muted))] ${xhShadow} hover:text-[rgb(var(--ds-text))] hover:no-underline`}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">{personal ? "Kabinet" : "Hamkor qidiruvi"}</span>
+          </Link>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[rgb(var(--ds-text-muted))]" aria-hidden="true" />
+          <span className="truncate font-semibold" aria-current="page">{g.name ?? `STIR ${stir}`}</span>
+        </nav>
+        <div className="flex gap-2">
+          <button type="button" onClick={deepOpen ? pdf : () => setParam("tab", "deep", "general")} disabled={pdfBusy} className={xhBtnPrimary}>
+            {deepOpen ? <Download className="h-4 w-4" aria-hidden="true" /> : <Lock className="h-4 w-4" aria-hidden="true" />}
+            <span className="hidden sm:inline">{pdfBusy ? "Tayyorlanmoqda…" : "Chuqur tahlil (PDF)"}</span>
+          </button>
+          <button type="button" onClick={share} className={xhBtnSecondary}>
+            <Link2 className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">{copied ? "Nusxalandi" : "Havolani ulashish"}</span>
           </button>
         </div>
-      </header>
-
-      <div role="tablist" aria-label="Profil bo'limlari" className="mb-4 hidden gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-700 sm:flex">
-        {TABS.map((t) => {
-          const sec = t.id === "general" ? null : data[t.id];
-          const locked = isLocked(sec);
-          return (
-            <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setParam("tab", t.id, "general")}
-              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === t.id ? "border-blue-600 font-semibold text-blue-700 dark:text-blue-300" : "border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-300"}`}>
-              {t.label}{locked && <span aria-label="qulflangan"> 🔒</span>}
-            </button>
-          );
-        })}
       </div>
 
-      {/* 1. Umumiy ma'lumot — bepul */}
-      <div className={panel("general")} role="tabpanel" aria-label="Umumiy ma'lumot">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card title="Rekvizitlar" className="md:col-span-2" aside={g.requisites_synthetic ? <span className="text-xs text-amber-700 dark:text-amber-300">{g.region_is_real ? "OKED va mulkchilik — namuna" : "OKED, hudud va mulkchilik — namuna"}</span> : undefined}>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              {([
-                ["Nomi", g.name], ["STIR", g.stir], ["OKPO", g.okpo], ["Tashkiliy-huquqiy shakl", g.legal_form],
-                ["OKED", g.oked_section ? `${g.oked_section}${g.oked_division ? ` · ${g.oked_division}` : ""}${g.oked_name ? ` — ${g.oked_name}` : ""}` : null],
-                ["Hudud", ([g.region, g.district].filter(Boolean).join(", ") || null) && `${[g.region, g.district].filter(Boolean).join(", ")}${g.region_is_real ? " (sanoat reyestri)" : ""}`], ["Mulkchilik", g.ownership],
-                ["Tashkil topgan yil", g.founded_year], ["Xodimlar (oraliq)", g.employees_range],
-                ["Mahsulot turlari", g.products_count ? `${g.products_count} ta (sanoat reyestri)` : "—"],
-              ] as [string, string | number | null][]).map(([k, v]) => (
-                <div key={k} className="min-w-0"><dt className="text-xs text-gray-500">{k}</dt><dd className="break-words text-gray-900 dark:text-gray-100">{v ?? "—"}</dd></div>
-              ))}
-            </dl>
-          </Card>
-          <Card title={`Korxona bali${s ? `, ${s.year}` : ""}`}>
-            {s ? (
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
-                  <KlassDot klass={s.klass} size="h-12 w-12 text-2xl" />
-                  <div>
-                    <p className="text-3xl font-bold tabular-nums leading-none text-gray-900 dark:text-white">{s.overall == null ? "—" : Math.round(s.overall)}<span className="text-base font-normal text-gray-400">/100</span></p>
-                    <p className="text-sm text-gray-600 dark:text-gray-300">{s.klass_name}{s.partial && <span className="ml-1 text-amber-600">· qisman ma'lumot</span>}</p>
-                  </div>
-                </div>
-                <p className="text-sm text-gray-700 dark:text-gray-200">{s.meaning}</p>
-                <p className="text-xs text-gray-500">To'liqlik: {Math.round(s.coverage * 100)}%</p>
-                {g.real_fields.length > 0 && <p className="text-xs text-emerald-700 dark:text-emerald-400">Real manbadan: {g.real_fields.length} ta ko'rsatkich</p>}
-              </div>
-            ) : <p className="text-sm text-gray-500">Bu korxona uchun ball hali hisoblanmagan.</p>}
-          </Card>
+      <XhHero titleId="company-title" icon={Building2} title={g.name ?? `STIR ${stir}`}
+        badges={<><XhPill><span className="h-1.5 w-1.5 rounded-full bg-[#5be37a]" aria-hidden="true" /> {personal || data.access.owner ? "O'z korxonangiz: hamma bo'limlar bepul" : "Umumiy ma'lumot bepul, tahlil pullik"}</XhPill>{data.is_synthetic && <DemoBadge />}</>}
+        subtitle={<>STIR <b className="mono">{g.stir}</b>{g.legal_form && ` · ${g.legal_form}`}{g.region && <> · <MapPin className="inline h-3.5 w-3.5" aria-hidden="true" /> {g.region}</>}</>}
+        aside={s ? (
+          <>
+            <p className="m-0 text-xs font-semibold text-white/80">Korxona bali, {s.year}</p>
+            <div className="mt-2 flex items-center gap-3">
+              <span className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-3xl font-bold ${st.bg} ${st.text}`}>{s.klass || "—"}</span>
+              <p className="m-0 text-[36px] font-bold tabular-nums leading-none">{s.overall == null ? "—" : Math.round(s.overall)}<span className="text-base font-normal text-white/70">/100</span></p>
+            </div>
+            <p className="m-0 mt-2 text-sm text-white/90">{s.klass_name}{s.partial && " · qisman ma'lumot"}</p>
+            <Link to="/methodology/company-score" className="mt-1 inline-block text-xs text-white/80 underline">Qanday hisoblanadi</Link>
+          </>
+        ) : <p className="m-0 text-sm text-white/85">Bu korxona uchun ball hali hisoblanmagan.</p>}
+        foot={g.okpo || g.oked_name ? <>OKPO: <b>{g.okpo ?? "—"}</b>{g.oked_name && <> · OKED: {g.oked_section}{g.oked_division ? ` · ${g.oked_division}` : ""} — {g.oked_name}</>}</> : undefined}
+      />
+
+      {s && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <XhKpi tone="mint" icon={<Gauge className="h-4 w-4" />} title="Umumiy ball" foot={`${s.year}-yil, "${data.presets.find((p) => p.key === data.preset)?.name ?? data.preset}" vaznlari`}>
+            <XhBig>{s.overall == null ? "—" : Math.round(s.overall)}<span className="text-base font-normal opacity-70">/100</span></XhBig>
+            <XhSmall>{s.klass_name}</XhSmall>
+          </XhKpi>
+          <XhKpi tone="deep" icon={<Award className="h-4 w-4" />} title="Sinf" foot="A eng yaxshi, E eng zaif">
+            <XhBig>{s.klass || "—"}</XhBig>
+            <p className="m-0 mt-1 text-xs text-white/85">{s.meaning}</p>
+          </XhKpi>
+          <XhKpi tone="amber" icon={<Database className="h-4 w-4" />} title="Ma'lumot to'liqligi" foot={s.partial ? "Qisman ma'lumot: ball taxminiyroq" : "Ball uchun ma'lumot yetarli"}>
+            <XhBig>{Math.round(s.coverage * 100)}%</XhBig>
+            <span className="mt-3 block h-1.5 rounded bg-black/15" aria-hidden="true"><span className="block h-1.5 rounded bg-[rgb(22_32_48)]" style={{ width: `${Math.round(s.coverage * 100)}%` }} /></span>
+          </XhKpi>
+          <XhKpi tone="white" icon={<ShieldCheck className="h-4 w-4 text-[rgb(var(--xh-brand))]" />} title="Real manbadan" foot="Qolgan ko'rsatkichlar tengdoshlar guruhi bo'yicha baholanadi">
+            <XhBig>{g.real_fields.length} ta</XhBig>
+            <XhSmall>ko'rsatkich rasmiy manbalardan</XhSmall>
+          </XhKpi>
         </div>
-        {/* IHAMKOR_MUQOBIL IH-02..IH-04: xulosa belgilari, statistik hisobotlar, ishlab chiqarish, rasmiy ma'lumotnoma */}
-        <ProfileCardExtras stir={stir} />
-        <p className="text-xs text-gray-500 sm:hidden">Quyida pullik bo'limlar.</p>
-      </div>
+      )}
 
-      {/* 2. Ball nimaga asoslangan */}
-      <div className={panel("basis")} role="tabpanel" aria-label="Ball nimaga asoslangan">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white sm:hidden">Ball nimaga asoslangan</h2>
-        {isLocked(data.basis)
+      <XhTabs idPrefix="cp" label="Profil bo'limlari" value={tab} onChange={(t) => setParam("tab", t, "general")}
+        tabs={TABS.map((t) => ({ id: t.id, label: <>{t.label}{t.id !== "general" && isLocked(data[t.id]) && <Lock className="ml-1 inline h-3.5 w-3.5" aria-label="qulflangan" />}</> }))} />
+
+      <div id="cp-tabpanel" role="tabpanel" aria-labelledby={`cp-tab-${tab}`} className="space-y-4">
+        {tab === "general" && (
+          <>
+            <Card title="Rekvizitlar" aside={g.requisites_synthetic ? <span className="text-xs text-amber-700 dark:text-amber-300">{g.region_is_real ? "OKED va mulkchilik — namuna" : "OKED, hudud va mulkchilik — namuna"}</span> : undefined}>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                {([
+                  ["Nomi", g.name], ["STIR", g.stir], ["OKPO", g.okpo], ["Tashkiliy-huquqiy shakl", g.legal_form],
+                  ["OKED", g.oked_section ? `${g.oked_section}${g.oked_division ? ` · ${g.oked_division}` : ""}${g.oked_name ? ` — ${g.oked_name}` : ""}` : null],
+                  ["Hudud", ([g.region, g.district].filter(Boolean).join(", ") || null) && `${[g.region, g.district].filter(Boolean).join(", ")}${g.region_is_real ? " (sanoat reyestri)" : ""}`], ["Mulkchilik", g.ownership],
+                  ["Tashkil topgan yil", g.founded_year], ["Xodimlar (oraliq)", g.employees_range],
+                  ["Mahsulot turlari", g.products_count ? `${g.products_count} ta (sanoat reyestri)` : "—"],
+                ] as [string, string | number | null][]).map(([k, v]) => (
+                  <div key={k} className="min-w-0"><dt className="text-xs text-[rgb(var(--ds-text-muted))]">{k}</dt><dd className="m-0 break-words font-medium">{v ?? "—"}</dd></div>
+                ))}
+              </dl>
+            </Card>
+            {/* IHAMKOR_MUQOBIL IH-02..IH-04: xulosa belgilari, statistik hisobotlar, ishlab chiqarish, rasmiy ma'lumotnoma */}
+            <ProfileCardExtras stir={stir} />
+          </>
+        )}
+
+        {tab === "basis" && (isLocked(data.basis)
           ? <LockedSection stir={stir} section={data.basis} balance={data.access.balance} onUnlocked={onUnlocked} />
-          : <BasisView basis={data.basis} klass={s?.klass ?? ""} preset={preset} presets={data.presets} onPreset={(p) => setParam("csp", p, "muvozanatli")} deep={!isLocked(data.deep)} deepData={isLocked(data.deep) ? null : data.deep} until={data.access.unlocks.basis ?? data.access.unlocks.deep} privileged={data.access.privileged} />}
-      </div>
+          : <BasisView basis={data.basis} klass={s?.klass ?? ""} preset={preset} presets={data.presets} onPreset={(p) => setParam("csp", p, "muvozanatli")} deep={deepOpen} deepData={isLocked(data.deep) ? null : data.deep} until={data.access.unlocks.basis ?? data.access.unlocks.deep} privileged={data.access.privileged} />)}
 
-      {/* 3. Chuqur tahlil */}
-      <div className={panel("deep")} role="tabpanel" aria-label="Chuqur tahlil">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white sm:hidden">Chuqur tahlil</h2>
-        {isLocked(data.deep)
+        {tab === "deep" && (isLocked(data.deep)
           ? <LockedSection stir={stir} section={data.deep} balance={data.access.balance} onUnlocked={onUnlocked} />
-          : (
-            <>
-              <div className="flex justify-end">
-                <button type="button" onClick={pdf} disabled={pdfBusy} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">
-                  <Download className="h-4 w-4" aria-hidden="true" /> {pdfBusy ? "Tayyorlanmoqda…" : "PDF"}
-                </button>
-              </div>
-              <div ref={deepRef}><DeepView deep={data.deep} name={g.name ?? stir} until={data.access.unlocks.deep} privileged={data.access.privileged} /></div>
-            </>
-          )}
+          : <div ref={deepRef}><DeepView deep={data.deep} name={g.name ?? stir} until={data.access.unlocks.deep} privileged={data.access.privileged} /></div>)}
+
+        {tab === "watch" && (
+          <Card title="Kuzatish">
+            <p className="m-0 text-sm">{data.watch.summary}</p>
+            <p className="mb-0 mt-2 text-sm text-[rgb(var(--ds-text-muted))]">{data.watch.note}</p>
+            <Link to="/tariffs#scoring" className={`${xhBtnPrimary} mt-4 hover:no-underline`}>Tariflar bilan tanishish</Link>
+          </Card>
+        )}
       </div>
 
-      {/* 4. Kuzatish */}
-      <div className={panel("watch")} role="tabpanel" aria-label="Kuzatish">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white sm:hidden">Kuzatish</h2>
-        <Card>
-          <p className="text-sm text-gray-700 dark:text-gray-200">{data.watch.summary}</p>
-          <p className="mt-2 text-sm text-gray-500">{data.watch.note}</p>
-          <Link to="/tariffs#scoring" className="mt-3 inline-block text-sm text-blue-600 hover:underline">Tariflar bilan tanishish</Link>
-        </Card>
-      </div>
-
-      <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 pt-3 text-xs text-gray-500 dark:border-gray-700">
+      <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-[rgb(var(--ds-text-muted))]">
         <span className="inline-flex items-center gap-1"><Info className="h-3 w-3" aria-hidden="true" />{data.disclaimer}{data.sample_note && ` ${data.sample_note}`}</span>
-        <Link to="/methodology/company-score" className="text-blue-600 hover:underline">Qanday hisoblanadi</Link>
+        <Link to="/methodology/company-score" className="font-medium text-[rgb(var(--xh-brand))] hover:underline">Qanday hisoblanadi</Link>
       </footer>
-    </main>
+    </>,
   );
 }
 
@@ -326,7 +325,7 @@ function DeepView({ deep, name, until, privileged }: { deep: DeepSection; name: 
   const byPillar = new Map<string, typeof deep.indicators>();
   deep.indicators.forEach((i) => byPillar.set(i.pillar, [...(byPillar.get(i.pillar) ?? []), i]));
   return (
-    <div className="space-y-4 bg-white dark:bg-gray-900">
+    <div className="space-y-4">
       <p className="hidden text-sm font-semibold print:block">{name} — chuqur tahlil</p>
       <div className="flex justify-end"><OpenUntil until={until} privileged={privileged} /></div>
       <div className="grid gap-4 lg:grid-cols-2">

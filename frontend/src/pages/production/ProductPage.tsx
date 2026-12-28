@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronRight, FileSpreadsheet, FileText, Layers, Lock, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileSpreadsheet, FileText, Layers, Lock } from "lucide-react";
+import { XhShell, XhTabs } from "../../components/xh";
 import {
   downloadEstimate, fetchProduct, fetchProductContacts, fetchProducts, formatDate,
   type ContactGroups, type ProductDetail, type ProductList, type UnlockResult,
@@ -51,25 +52,6 @@ export function ProductionIndex() {
   return <Skeleton variant="card" rows={3} className="py-10" />;
 }
 
-/** Xizmat sarlavhasi (1-blok): soha, nomi, yopish. */
-function ServiceBand() {
-  return (
-    <header className="flex items-start justify-between gap-4 rounded-t-3xl bg-[linear-gradient(120deg,rgb(var(--xh-brand))_0%,rgb(var(--xh-brand-deep))_100%)] px-6 py-5 text-white sm:px-8">
-      <div className="flex items-center gap-4">
-        <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15"><Layers className="h-6 w-6" /></span>
-        <div>
-          <p className="m-0 text-xs text-white/80">Sanoat · Xizmat № {SERVICE_NUMBER}</p>
-          <p className="m-0 text-lg font-bold sm:text-xl">Ishlab chiqarish: xomashyo va hamkorlar</p>
-        </div>
-      </div>
-      <Link to="/spheres/9" aria-label="Xizmatni yopish, Sanoat sohasiga qaytish"
-        className="rounded-xl bg-white/15 p-2 text-white hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-        <X className="h-5 w-5" aria-hidden="true" />
-      </Link>
-    </header>
-  );
-}
-
 /** XH-03: mahsulot chiplari — oddiy havolalar ro'yxati, faol chipda `aria-current`. */
 function ProductChips({ list, active, tab }: { list: ProductList | null; active: string; tab: string }) {
   if (!list) return <Skeleton rows={1} />;
@@ -97,36 +79,6 @@ function ProductChips({ list, active, tab }: { list: ProductList | null; active:
         })}
       </ul>
     </nav>
-  );
-}
-
-/** XH-06: bo'lim tablari (`role="tablist"`, chap/o'ng strelka). */
-function SectionTabs({ tab, onChange }: { tab: TabId; onChange: (t: TabId) => void }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const onKey = (e: KeyboardEvent, i: number) => {
-    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!d) return;
-    e.preventDefault();
-    const n = (i + d + TABS.length) % TABS.length;
-    onChange(TABS[n].id);
-    refs.current[n]?.focus();
-  };
-  return (
-    <div role="tablist" aria-label="Sahifa bo'limlari"
-      className="flex gap-1 overflow-x-auto rounded-2xl bg-[rgb(var(--ds-surface))] p-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-      {TABS.map((t, i) => {
-        const on = t.id === tab;
-        return (
-          <button key={t.id} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" id={`xh-tab-${t.id}`}
-            aria-selected={on} aria-controls="xh-tabpanel" tabIndex={on ? 0 : -1}
-            onClick={() => onChange(t.id)} onKeyDown={(e) => onKey(e, i)}
-            className={`min-w-max flex-1 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--xh-brand))] ${
-              on ? "bg-[rgb(var(--xh-brand))] text-white" : "text-[rgb(var(--ds-text-muted))] hover:bg-[rgb(var(--ds-bg))]"}`}>
-            {t.label}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -254,9 +206,8 @@ export default function ProductPage() {
   const fileBtn = "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60";
 
   return (
-    <div className="mx-auto mb-10 max-w-[1200px] overflow-hidden rounded-3xl bg-[rgb(var(--ds-bg))] shadow-[0_18px_40px_-28px_rgba(16,24,40,0.35)] ring-1 ring-[rgb(var(--ds-border))]">
-      <ServiceBand />
-      <div className="space-y-8 p-4 sm:p-6 lg:p-8">
+    <XhShell icon={Layers} overline={`Sanoat · Xizmat № ${SERVICE_NUMBER}`} title="Ishlab chiqarish: xomashyo va hamkorlar"
+      closeTo="/spheres/9" closeLabel="Xizmatni yopish, Sanoat sohasiga qaytish">
         {/* 2-blok: navigatsiya va yuklab olish */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -296,7 +247,7 @@ export default function ProductPage() {
             ) : (
               <>
                 <KpiCards product={product} onOpenLocked={focusUnlock} />
-                <SectionTabs tab={tab} onChange={(t) => setParam("tab", t === "xomashyo" ? null : t)} />
+                <XhTabs tabs={[...TABS]} value={tab} label="Sahifa bo'limlari" onChange={(t) => setParam("tab", t === "xomashyo" ? null : t)} />
                 <div id="xh-tabpanel" role="tabpanel" aria-labelledby={`xh-tab-${tab}`} className="space-y-8">
                   {tab === "xomashyo" ? (
                     <>
@@ -326,7 +277,6 @@ export default function ProductPage() {
         {product?.updated_at && (
           <p className="m-0 text-right text-xs text-[rgb(var(--ds-text-muted))]">Ma'lumot yangilangan sana: {formatDate(product.updated_at)}</p>
         )}
-      </div>
-    </div>
+    </XhShell>
   );
 }

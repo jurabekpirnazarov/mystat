@@ -52,6 +52,7 @@ const AboutPortal = lazy(() => import("./pages/AboutPortal"));
 const StatisticsHub = lazy(() => import("./pages/portal/StatisticsHub"));
 const Spheres = lazy(() => import("./pages/portal/Spheres"));
 const ServicePage = lazy(() => import("./pages/portal/ServicePage"));
+const MyScore = lazy(() => import("./pages/company/MyScore"));
 const ProductPage = lazy(() => import("./pages/production/ProductPage"));
 const ProductionIndex = lazy(() => import("./pages/production/ProductPage").then((m) => ({ default: m.ProductionIndex })));
 const SearchPage = lazy(() => import("./pages/portal/Search"));
@@ -183,6 +184,7 @@ function AppRoutes() {
           {/* KR-34: komponentlar namoyishi faqat ishlab chiqishda (production'da ochiq sahifa bo'lmasin) */}
           {import.meta.env.DEV && <Route path="/company-score/components" element={<CompanyScoreShowcase />} />}
           <Route path="/company/:stir" element={<CompanyProfile />} />
+          <Route path="/my-score" element={<MyScore />} />
           <Route path="/regions/:id" element={<RegionProfile />} />
           <Route path="/my-salary" element={<MySalary />} />
           <Route path="/prices" element={<Prices />} />

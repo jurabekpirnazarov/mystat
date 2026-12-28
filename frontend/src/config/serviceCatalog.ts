@@ -147,6 +147,14 @@ export const SERVICES: ServiceCatalogItem[] = [
     route: "/cabinet/organization", icon: Building, duration: T.instant, users: "legal", access: "login", price: T.freeLogin,
     howItWorks: [STEP.login, STEP.result],
   },
+  {
+    ...base, number: 109, sphere: 1, subcategory: "score",
+    title: { uz: "Shaxsiy scoring: mening ballim", ru: "Личный скоринг: мой балл" },
+    description: { uz: "O'z korxonangiz yoki YaTT balingiz: sinf, ball tarkibi, chuqur tahlil va ballni oshirish yo'llari — hammasi bepul", ru: "Балл вашего предприятия или ИП: класс, состав балла, глубокий анализ и как его повысить — бесплатно" },
+    route: "/my-score", icon: Gauge, duration: T.instant, users: "all", access: "login", price: T.freeLogin,
+    howItWorks: [STEP.login, { uz: "Kabinetda korxona yoki YaTT STIR'i biriktirilgan bo'lsin", ru: "В кабинете должен быть привязан ИНН предприятия или ИП" }, STEP.result],
+    keywords: ["scoring", "shaxsiy", "mening ballim", "yatt", "ball"],
+  },
 
   // 2. Hisobot topshirish
   {

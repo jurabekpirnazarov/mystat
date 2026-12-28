@@ -46,6 +46,7 @@ urlpatterns += [
     path('api/open/', include('apps.open_api.urls', namespace='open_api')),
     path('api/portal/', include('apps.portal.urls', namespace='portal')),  # MYGOV_DIZAYN MG-10, MG-11
     path('api/consultations/', include('apps.consultations.urls', namespace='consultations')),
+    path('api/production/', include('apps.production.urls', namespace='production')),  # MAHSULOT_SAHIFA_DIZAYN XH-02
 ]
 
 

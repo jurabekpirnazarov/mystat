@@ -72,6 +72,7 @@ LOCAL_APPS = [
     'apps.siat',
     'apps.credits',
     'apps.portal',  # MYGOV_DIZAYN MG-10, MG-11
+    'apps.production',  # MAHSULOT_SAHIFA_DIZAYN XH-02
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

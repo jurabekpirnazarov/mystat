@@ -52,6 +52,8 @@ const AboutPortal = lazy(() => import("./pages/AboutPortal"));
 const StatisticsHub = lazy(() => import("./pages/portal/StatisticsHub"));
 const Spheres = lazy(() => import("./pages/portal/Spheres"));
 const ServicePage = lazy(() => import("./pages/portal/ServicePage"));
+const ProductPage = lazy(() => import("./pages/production/ProductPage"));
+const ProductionIndex = lazy(() => import("./pages/production/ProductPage").then((m) => ({ default: m.ProductionIndex })));
 const SearchPage = lazy(() => import("./pages/portal/Search"));
 const Popular = lazy(() => import("./pages/portal/Popular"));
 const Situations = lazy(() => import("./pages/portal/Situations"));
@@ -168,6 +170,8 @@ function AppRoutes() {
           <Route path="/organizations" element={<Navigate to="/organizations-ktut" replace />} />
           <Route path="/organizations-ktut" element={<OrganizationsKtut />} />
           <Route path="/industry" element={<Industry />} />
+          <Route path="/production" element={<ProductionIndex />} />
+          <Route path="/production/:slug" element={<ProductPage />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/tariff/:id" element={<TariffDetailPage />} />
           <Route path="/tariffs" element={<TariffCompare />} />

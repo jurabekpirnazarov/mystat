@@ -1,0 +1,91 @@
+{
+  "updated_at": "2026-12-28",
+  "catalog_total": 55,
+  "note": "Gipsokarton sahifasidagi raqamlar my.stat.uz dev ekranidan olingan namuna (is_sample). Real manba ulanganda shu fayl yoki uning o'rnidagi jadval yangilanadi.",
+  "products": [
+    {
+      "slug": "gipsokarton-12-5",
+      "name": "Gipsokarton 12,5 mm",
+      "icon": "layers",
+      "description": "Ikki tomoniga karton yopishtirilgan gips varaq. Devor, to'siq va shift qoplash uchun ishlatiladi.",
+      "mxik": "06809001002",
+      "unit": "1 m²",
+      "is_sample": true,
+      "standard": {"code": "GOST 6266-97", "url": "https://standart.uz"},
+      "mxik_source": {"label": "tasnif.soliq.uz", "url": "https://tasnif.soliq.uz"},
+      "price": {
+        "value": 75000, "currency": "so'm", "unit": "1 m²", "listings": 112, "min": 45000, "max": 100000,
+        "date": "2026-12-24", "source": {"label": "elektron doska e'lonlari", "url": null}
+      },
+      "kpi": {
+        "producers": {
+          "count": 123, "date": "2026-12-27",
+          "by_region": [
+            {"name": "Toshkent shahri", "count": 61}, {"name": "Toshkent viloyati", "count": 30},
+            {"name": "Andijon viloyati", "count": 23}, {"name": "Samarqand viloyati", "count": 9}
+          ],
+          "note": "Eksport yoki ichki bozorga sotish hisobi to'lovdan keyin ochiladi."
+        },
+        "market_size": null,
+        "imports": {
+          "value_usd": 109000, "year": 2025, "countries_total": 4,
+          "top": [{"name": "Xitoy", "share": 62}, {"name": "Qozog'iston", "share": 24}, {"name": "Turkiya", "share": 14}]
+        },
+        "cost": null
+      },
+      "inputs": [
+        {
+          "slug": "gips-toshi", "name": "Gips toshi (tabiiy gips)", "qty": 7.5, "unit": "kg", "share": 96,
+          "import_usd": 51000, "import_year": 2025, "main_country": "Xitoy", "main_share": 62,
+          "inner_price": {"value": 320000, "unit": "t"}
+        },
+        {
+          "slug": "karton-qogoz", "name": "Gipsokarton uchun karton qog'oz", "qty": 0.3, "unit": "kg", "share": 4,
+          "import_usd": 23000000, "import_year": 2025, "main_country": "Rossiya", "main_share": 80
+        },
+        {
+          "slug": "kraxmal", "name": "Modifikatsiyalangan kraxmal", "qty": 0.1, "unit": "kg", "share": 1,
+          "import_usd": 9500000, "import_year": 2025, "main_country": "Xitoy", "main_share": 28
+        },
+        {
+          "slug": "kopirtiruvchi", "name": "Ko'pirtiruvchi modda (anion SFM)", "qty": null, "unit": "kg", "share": null,
+          "combined_with": "Modifikatsiyalangan kraxmal", "import_usd": 22000000, "import_year": 2025,
+          "main_country": "Xitoy", "main_share": 64
+        }
+      ],
+      "qty_source": "GOST 6266-97 va texnologik karta bo'yicha o'rtacha sarf; zavod texnologiyasiga qarab farq qiladi.",
+      "input_details": {
+        "gips-toshi": {
+          "price": {
+            "value": 320000, "unit": "t", "product": "Qurilish gipsi",
+            "source": {"label": "Stroyka.uz, Rasdzeplos", "url": null}, "date": "2026-06-01",
+            "note": "Ishlab chiqaruvchi narxi 320 so'm/kg, 01.06.2026"
+          },
+          "activity": {
+            "name": "Qurilish va pardozlash uchun tosh, ohaktosh, gips, bo'r va slanetslar qazib olish. Ohak va qurilish uchun gips ishlab chiqarish",
+            "count": 123, "date": "2026-12-27",
+            "regions": [{"name": "Toshkent shahri", "count": 61}, {"name": "Toshkent viloyati", "count": 30}, {"name": "Andijon viloyati", "count": 23}]
+          },
+          "suppliers": {
+            "local": {"found": 6},
+            "importers": {"value_usd": 51000, "year": 2025, "growth_pct": 53, "weight_t": 322,
+                          "note": "Hajmi kam yoki kodi keng, 1 kg uchun o'rtacha narx ishonchli emas.",
+                          "by_year": [{"year": 2024, "value_usd": 33000}, {"year": 2025, "value_usd": 51000}],
+                          "by_country": [{"name": "Xitoy", "share": 62}, {"name": "Eron", "share": 25}, {"name": "Turkiya", "share": 13}]},
+            "wholesale": {"count": 123, "top_region": {"name": "Toshkent shahri", "count": 61}},
+            "logistics": {"count": 246, "top_region": {"name": "Toshkent shahri", "count": 122}}
+          }
+        }
+      },
+      "codes": {"oked": ["08110", "23520", "23620"], "hs": ["2520 10", "6809 11"], "mxik": ["06809001002"]},
+      "contacts": {}
+    },
+    {"slug": "portlandsement-m500", "name": "Portlandsement qo'shimchasiz (M500 D0)", "icon": "package", "unit": "1 t", "inputs": []},
+    {"slug": "pishgan-gisht", "name": "Pishgan g'isht (yaxlit)", "icon": "brick", "unit": "1 000 dona", "inputs": []},
+    {"slug": "gazbeton-d500", "name": "Gazbeton blok D500 (avtoklav)", "icon": "box", "unit": "1 m³", "inputs": []},
+    {"slug": "pe-100-quvur", "name": "PE-100 suv quvuri", "icon": "pipe", "unit": "1 m", "inputs": []},
+    {"slug": "pechenye-yubileynoye", "name": "Shakarli pechenye «Yubileynoye»", "icon": "cookie", "unit": "1 kg", "inputs": []},
+    {"slug": "paxta-paypoq", "name": "Paxta paypoq", "icon": "shirt", "unit": "1 juft", "inputs": []},
+    {"slug": "shisha-idish", "name": "Shisha idish (banka, butilka)", "icon": "wine", "unit": "1 000 dona", "inputs": []}
+  ]
+}

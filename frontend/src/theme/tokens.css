@@ -49,6 +49,19 @@
   /* Ma'lumot vizualizatsiyasi palitrasi (kategoriyalar) */
   --ds-viz-1: 37 99 235; --ds-viz-2: 6 182 212; --ds-viz-3: 13 148 136; --ds-viz-4: 139 92 246; --ds-viz-5: 245 158 11; --ds-viz-6: 224 93 111;
   --ds-shadow-popover: 0 6px 16px rgba(16, 24, 40, 0.10);
+
+  /* MAHSULOT_SAHIFA_DIZAYN.md XH-01: "Ishlab chiqarish: xomashyo va hamkorlar" sahifasi aksentlari.
+     Faqat shu xizmatda (components/production/); umumiy --ds-* tokenlari o'zgarmaydi. */
+  --xh-brand: 1 108 144;
+  --xh-brand-deep: 0 90 124;
+  --xh-ink: 10 51 69;
+  --xh-mint: 208 241 234;
+  --xh-sky: 221 241 248;
+  --xh-sand: 248 228 177;
+  --xh-slate: 227 231 239;
+  --xh-amber: 234 174 41;
+  --xh-amber-soft: 255 247 224;
+  --xh-on-tint: 22 32 48;
 }
 
 .dark,
@@ -85,6 +98,18 @@
   --ds-series-export: 91 141 239;
   --ds-series-import: 240 161 74;
   --ds-series-total: 154 166 188;
+
+  /* XH-01 tungi qiymatlari: yumshoq fonlar to'q, matn och */
+  --xh-brand: 0 119 160;
+  --xh-brand-deep: 0 78 107;
+  --xh-ink: 8 30 42;
+  --xh-mint: 18 52 47;
+  --xh-sky: 17 44 58;
+  --xh-sand: 58 45 16;
+  --xh-slate: 34 42 58;
+  --xh-amber: 234 174 41;
+  --xh-amber-soft: 51 37 13;
+  --xh-on-tint: 230 234 242;
 }
 
 /* Zichlik (3.4): layout o'zi qo'yadi */

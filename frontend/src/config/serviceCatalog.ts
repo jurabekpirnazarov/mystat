@@ -4,7 +4,7 @@ import {
   ClipboardCheck, ClipboardList, Coins, FileBarChart, FileSearch, FileSignature, FileText, Gauge, Globe2,
   HandCoins, Handshake, Landmark, LayoutDashboard, LineChart, Map as MapIcon, MessageCircleQuestion, Newspaper,
   PackageSearch, Percent, ScrollText, ShoppingBasket, Ship, SpellCheck, Tags, UserCheck, Users, Vote,
-  Wallet, Webhook, BellRing, Factory,
+  Wallet, Webhook, BellRing, Factory, Layers,
 } from "lucide-react";
 import { translate, type I18nText } from "../i18n/LangContext";
 
@@ -335,6 +335,16 @@ export const SERVICES: ServiceCatalogItem[] = [
     description: { uz: "OKED bo'yicha tarmoq: korxonalar, mahsulotlar va savdo", ru: "Отрасль по ОКЭД: предприятия, продукция и торговля" },
     route: "/industry", icon: Tags, duration: T.instant, users: "all", access: "open", price: T.free,
     howItWorks: [STEP.open, STEP.result],
+  },
+
+  {
+    ...base, number: 903, sphere: 9, featured: false,
+    title: { uz: "Ishlab chiqarish: xomashyo va hamkorlar", ru: "Производство: сырьё и партнёры" },
+    description: { uz: "Mahsulot uchun bozor, import, xomashyo tarkibi, narxlar va yetkazib beruvchilar: kimdan olish mumkin", ru: "Рынок, импорт, состав сырья, цены и поставщики для продукта: у кого можно купить" },
+    route: "/production", icon: Layers, duration: T.instant, users: "all", access: "credits",
+    price: { uz: "Ko'rish bepul; korxonalar ro'yxati va tannarx hisobi — hamyondan, 24 soatga", ru: "Просмотр бесплатно; список предприятий и расчёт себестоимости — из кошелька, на 24 часа" },
+    howItWorks: [STEP.open, { uz: "Mahsulot va xomashyoni tanlang", ru: "Выберите продукт и сырьё" }, { uz: "Kerak bo'lsa ro'yxatni hamyondan oching", ru: "При необходимости откройте список из кошелька" }],
+    keywords: ["xomashyo", "yetkazib beruvchi", "biznes pasport", "smeta", "tannarx", "gipsokarton", "ishlab chiqarish"],
   },
 
   // 10. Nashrlar
